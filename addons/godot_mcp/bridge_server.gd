@@ -147,6 +147,8 @@ var game_relay: EditorDebuggerPlugin = null
 var frame_pacer: RefCounted = FramePacer.new()
 ## Commands taken since the bridge started; tells _linger that one arrived.
 var _commands_taken: int = 0
+## The process frame of the last scene switch, see hold_for_scene_switch; -1 for none.
+var _switched_frame: int = -1
 var port: int = LEGACY_PORT
 ## Where port came from, for the log and the busy-port error.
 var port_origin: String = ""
@@ -427,11 +429,20 @@ func _process(_delta: float) -> void:
         _linger()
     frame_pacer.call("update", Time.get_ticks_msec())
 
+## A scene tab was opened, reloaded or closed. The editor finishes that with deferred calls at the
+## end of the frame. Before Godot 4.7 a command answered ahead of them reads the old scene, or its
+## own switch is undone by them, so the next command waits for the next frame.
+func hold_for_scene_switch() -> void:
+    _switched_frame = Engine.get_process_frames()
+
+func _switches_scene() -> bool:
+    return _switched_frame == Engine.get_process_frames()
+
 ## Answers commands that follow at once in the same frame, see LINGER_USEC.
 func _linger() -> void:
     var frame_end: int = Time.get_ticks_usec() + LINGER_FRAME_USEC
     var give_up: int = Time.get_ticks_usec() + LINGER_USEC
-    while Time.get_ticks_usec() < mini(give_up, frame_end) and server.is_listening():
+    while Time.get_ticks_usec() < mini(give_up, frame_end) and server.is_listening() and not _switches_scene():
         OS.delay_usec(LINGER_POLL_USEC)
         var taken_before: int = _commands_taken
         _poll_peers()
@@ -446,7 +457,7 @@ func _poll_peers() -> void:
         var state: WebSocketPeer.State = peer.get_ready_state()
 
         if state == WebSocketPeer.STATE_OPEN:
-            while peer.get_ready_state() == WebSocketPeer.STATE_OPEN and peer.get_available_packet_count() > 0:
+            while peer.get_ready_state() == WebSocketPeer.STATE_OPEN and peer.get_available_packet_count() > 0 and not _switches_scene():
                 var packet: PackedByteArray = peer.get_packet()
                 handle_message(peer, packet.get_string_from_utf8())
         elif state == WebSocketPeer.STATE_CLOSED:
@@ -973,6 +984,7 @@ func open_scene(peer: WebSocketPeer, cmd_id: String, params: Dictionary) -> void
             return
     if reloaded:
         EditorInterface.reload_scene_from_path(scene_path)
+    hold_for_scene_switch()
     # A reload keeps whichever tab was active; opening a scene that is already open switches
     # to its tab without loading it again.
     EditorInterface.open_scene_from_path(scene_path)
@@ -985,6 +997,7 @@ func open_scene(peer: WebSocketPeer, cmd_id: String, params: Dictionary) -> void
         await get_tree().process_frame
         if reloaded:
             EditorInterface.open_scene_from_path(scene_path)
+            hold_for_scene_switch()
         active = _edited_scene_path()
         frames_left -= 1
     if active != scene_path:
@@ -2301,6 +2314,7 @@ func create_scene(peer: WebSocketPeer, cmd_id: String, params: Dictionary) -> vo
         return
     EditorInterface.get_resource_filesystem().update_file(scene_path)
     EditorInterface.open_scene_from_path(scene_path)
+    hold_for_scene_switch()
     remember_scene_sync(scene_path)
     send_success(peer, cmd_id, {"created": true, "scene_path": scene_path, "root_type": root_type})
 

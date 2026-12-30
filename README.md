@@ -117,7 +117,7 @@ AI client <-stdio-> godot-blaze <-local WebSocket-> addons/godot_mcp (inside the
 
 ## Status
 
-Tested on macOS with Godot 4.8. The original project supports Godot 4.5 to 4.8 on Windows, Linux and macOS; Godot Blaze's changes have not been tested on the others yet.
+The automatic checks run on Linux with Godot 4.5 to 4.8, and partly on Windows and macOS. Everyday use so far has been on macOS with Godot 4.8.
 
 ## Contributing
 

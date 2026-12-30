@@ -4313,6 +4313,90 @@ async fn pointer_input_in_a_game_without_a_window_warns_when_it_lands_outside_th
     assert!(!stopped.is_error, "{}", text_of(&stopped));
 }
 
+const DRAG_SCRIPT: &str = "extends Node2D\n\nvar left_moves: int = 0\nvar plain_moves: int = 0\nvar right_moves: int = 0\nvar finger_drags: int = 0\nvar finger_taps: int = 0\n\nfunc _ready() -> void:\n\tInput.emulate_touch_from_mouse = true\n\nfunc _input(event: InputEvent) -> void:\n\tif event is InputEventMouseMotion:\n\t\tif event.button_mask & MOUSE_BUTTON_MASK_LEFT:\n\t\t\tleft_moves += 1\n\t\telif event.button_mask & MOUSE_BUTTON_MASK_RIGHT:\n\t\t\tright_moves += 1\n\t\telse:\n\t\t\tplain_moves += 1\n\telif event is InputEventScreenDrag:\n\t\tfinger_drags += 1\n\telif event is InputEventScreenTouch and event.pressed:\n\t\tfinger_taps += 1\n";
+
+/// A mouse that moves with a button down says so, as a real one does: a game reads the drag from
+/// button_mask, and the engine turns a left drag into a finger's (emulate_touch_from_mouse).
+#[tokio::test]
+#[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
+async fn a_mouse_drag_reports_the_button_it_holds() {
+    let project = tempfile::tempdir().expect("project");
+    std::fs::write(
+        project.path().join("project.godot"),
+        "config_version=5\n\n[application]\n\nconfig/name=\"Drag\"\nrun/main_scene=\"res://main.tscn\"\n",
+    )
+    .expect("project.godot");
+    std::fs::write(project.path().join("main.gd"), DRAG_SCRIPT).expect("script");
+    std::fs::write(
+        project.path().join("main.tscn"),
+        "[gd_scene format=3]\n\n[ext_resource type=\"Script\" path=\"res://main.gd\" id=\"1\"]\n\n[node name=\"Main\" type=\"Node2D\"]\nscript = ExtResource(\"1\")\n",
+    )
+    .expect("scene");
+    let tools = manager(project.path());
+    let started = call(
+        &tools,
+        "godot_run_project",
+        json!({"project_path": project.path(), "mode": "process", "headless": true}),
+    )
+    .await;
+    assert!(!started.is_error, "{}", text_of(&started));
+    let run_id = run_id_of(&started);
+    let dragged = call(
+        &tools,
+        "godot_game_input",
+        json!({"run_id": run_id, "steps": [
+            {"type": "swipe", "x": 10, "y": 10, "to_x": 50, "to_y": 40, "frames": 5},
+            {"type": "swipe", "button": "right", "x": 10, "y": 10, "to_x": 50, "to_y": 40, "frames": 5},
+            {"type": "mouse_button", "button": "left", "phase": "press", "x": 5, "y": 5},
+            {"type": "mouse_move", "x": 30, "y": 30},
+            {"type": "mouse_button", "button": "left", "phase": "release", "x": 30, "y": 30},
+        ]}),
+    )
+    .await;
+    assert!(!dragged.is_error, "{}", text_of(&dragged));
+    let read = || async {
+        let got = call(
+            &tools,
+            "godot_game_get",
+            json!({"run_id": run_id, "path": ".", "properties": ["left_moves", "right_moves", "plain_moves", "finger_drags", "finger_taps"]}),
+        )
+        .await;
+        json_of(&got)["properties"].clone()
+    };
+    let seen = read().await;
+    let count = |seen: &Value, name: &str| seen[name].as_i64().unwrap_or(-1);
+    assert!(count(&seen, "left_moves") >= 6, "{seen}");
+    assert!(count(&seen, "right_moves") >= 5, "{seen}");
+    assert_eq!(count(&seen, "finger_taps"), 2, "{seen}");
+    assert_eq!(
+        count(&seen, "finger_drags"),
+        count(&seen, "left_moves"),
+        "{seen}"
+    );
+
+    // Nothing is held after the drags: a plain move is no drag.
+    let moved = call(
+        &tools,
+        "godot_game_input",
+        json!({"run_id": run_id, "steps": [{"type": "mouse_move", "x": 12, "y": 12}]}),
+    )
+    .await;
+    assert!(!moved.is_error, "{}", text_of(&moved));
+    let after = read().await;
+    assert_eq!(
+        count(&after, "left_moves"),
+        count(&seen, "left_moves"),
+        "{after}"
+    );
+    assert!(
+        count(&after, "plain_moves") > count(&seen, "plain_moves"),
+        "{after}"
+    );
+
+    let stopped = call(&tools, "godot_stop_project", json!({"run_id": run_id})).await;
+    assert!(!stopped.is_error, "{}", text_of(&stopped));
+}
+
 /// An output answer stamps each line with the script hash and its basis, and explains neither: the
 /// explanation is in the docs, not in every answer.
 #[tokio::test]
