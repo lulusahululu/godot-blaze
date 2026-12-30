@@ -8,6 +8,13 @@ Releases 0.5.1 to 0.15.0 were built once per Godot version, from the branches `g
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-30
+
+### Fixed
+
+- On Godot 4.5 and 4.6, a command sent right after `godot_open_scene` could read the old scene or leave the wrong tab active. The next command now waits for the frame in which the editor finishes the switch.
+- A simulated mouse drag (`swipe`, `path`, `circle`, or a move with a button held) reports the button it holds, as a real mouse does. Games that read `button_mask` see the drag, and with `emulate_touch_from_mouse` touch controls react to it.
+
 ## [0.22.0] - 2026-12-30
 
 The first version of Godot Blaze, built on [zeegzoog/godot-mcp](https://github.com/zeegzoog/godot-mcp). The versions below it are the original project's.

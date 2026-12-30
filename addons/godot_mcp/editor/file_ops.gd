@@ -182,6 +182,7 @@ func delete(bridge: Object, params: Dictionary) -> Dictionary:
         previous_scene = edited.scene_file_path
     for res_path: String in scene_tabs:
         EditorInterface.open_scene_from_path(res_path)
+        bridge.call("hold_for_scene_switch")
         var root: Node = EditorInterface.get_edited_scene_root()
         if root != null and root.scene_file_path == res_path and EditorInterface.close_scene() == OK:
             report["closed_tabs"].append(res_path)
@@ -914,6 +915,7 @@ func move_apply(bridge: Object, params: Dictionary) -> Dictionary:
                 report["warnings"].append("The shader editor may show the old text: %s" % behind)
     for scene_path: String in to_reload:
         EditorInterface.reload_scene_from_path(scene_path)
+        bridge.call("hold_for_scene_switch")
         report["reloaded_scenes"].append(scene_path)
 
     var dock: Object = EditorInterface.get_file_system_dock()

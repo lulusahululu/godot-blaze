@@ -1505,12 +1505,22 @@ static func _mouse_motion(x: float, y: float) -> void:
     event.position = _window_point(at)
     event.global_position = event.position
     event.relative = event.position - _window_point(_mouse_pos)
+    event.button_mask = _held_mask()
     _mouse_pos = at
     # warp_mouse moves the real cursor, in window pixels. The parsed event is enough for
     # _input and Viewport.get_mouse_position, and it leaves the user's pointer where it was.
     if _warp_mouse:
         Input.warp_mouse(event.position)
     Input.parse_input_event(event)
+
+
+## The buttons this runtime holds down, as a real mouse reports them while it moves. Without them a
+## game sees no drag, and the engine turns no left drag into a touch (emulate_touch_from_mouse).
+static func _held_mask() -> int:
+    var mask := 0
+    for button: String in _mouse:
+        mask |= 1 << (int(MOUSE_BUTTONS[button]) - 1)
+    return mask
 
 
 ## A caller position is in the root viewport's visible rectangle. parse_input_event expects a
