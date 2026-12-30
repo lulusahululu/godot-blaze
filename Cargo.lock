@@ -270,8 +270,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "godot-mcp"
-version = "0.21.0"
+name = "godot-blaze"
+version = "0.22.0"
 dependencies = [
  "clap",
  "dotenvy",

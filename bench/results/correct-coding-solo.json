@@ -1,0 +1,29 @@
+{
+ "server": "coding-solo",
+ "correctness": {
+  "set and save": {
+   "claimed_ok": true,
+   "on_disk": false,
+   "verdict": "FALSE SUCCESS",
+   "reply": "e to: /tmp/bench/work/solo-correct/main.tscn\\nSave result: 0 (OK=0)\\nFile exists check after save: true\\nNode 'S1' of type 'Node2D' added successfully\\nERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.\\n\"}]"
+  },
+  "wrong type": {
+   "claimed_ok": true,
+   "on_disk": false,
+   "verdict": "FALSE SUCCESS",
+   "reply": "e to: /tmp/bench/work/solo-correct/main.tscn\\nSave result: 0 (OK=0)\\nFile exists check after save: true\\nNode 'S2' of type 'Node2D' added successfully\\nERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.\\n\"}]"
+  },
+  "unknown property": {
+   "claimed_ok": true,
+   "on_disk": false,
+   "verdict": "FALSE SUCCESS",
+   "reply": "e to: /tmp/bench/work/solo-correct/main.tscn\\nSave result: 0 (OK=0)\\nFile exists check after save: true\\nNode 'S3' of type 'Node2D' added successfully\\nERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.\\n\"}]"
+  },
+  "unknown node": {
+   "claimed_ok": true,
+   "on_disk": false,
+   "verdict": "FALSE SUCCESS",
+   "reply": "): res://main.tscn\\nAbsolute scene path: /tmp/bench/work/solo-correct/main.tscn\\nScene loaded successfully\\nScene instantiated\\nParent path: root/Nope\\nERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.\\n\"}]"
+  }
+ }
+}

@@ -27,10 +27,11 @@ concurrency:
 jobs:
   prune:
     # A pull request from a fork has its branch in the fork, not here.
+    # Off unless the repository variable REPO_BOTS is on.
     if: >-
-      github.event_name != 'pull_request' ||
+      vars.REPO_BOTS == 'on' && (github.event_name != 'pull_request' ||
       (github.event.pull_request.merged &&
-       github.event.pull_request.head.repo.full_name == github.repository)
+       github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

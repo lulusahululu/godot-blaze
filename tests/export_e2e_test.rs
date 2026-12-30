@@ -11,10 +11,10 @@
 mod common;
 
 use common::{free_port, tool_text};
-use godot_mcp::bridge::BridgeClient;
-use godot_mcp::cli_runner::CliRunner;
-use godot_mcp::protocol::ToolResult;
-use godot_mcp::tools::ToolManager;
+use godot_blaze::bridge::BridgeClient;
+use godot_blaze::cli_runner::CliRunner;
+use godot_blaze::protocol::ToolResult;
+use godot_blaze::tools::ToolManager;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

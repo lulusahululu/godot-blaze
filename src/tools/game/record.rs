@@ -65,7 +65,7 @@ pub(super) async fn record(tools: &ToolManager, args: &Value) -> ToolResult {
     let Some(reported) = value.get("frames").and_then(Value::as_array) else {
         return ToolResult::error(
             "The game did not return a frame list",
-            &["Update the Godot MCP addon runtime"],
+            &["Update the Godot Blaze addon runtime"],
         );
     };
     let expected = usize::try_from(frames).unwrap_or(usize::MAX);
@@ -91,7 +91,7 @@ pub(super) async fn record(tools: &ToolManager, args: &Value) -> ToolResult {
         let Some(object) = frame.as_object() else {
             return ToolResult::error(
                 "A recorded frame was not an object",
-                &["Update the Godot MCP addon runtime"],
+                &["Update the Godot Blaze addon runtime"],
             );
         };
         let mut item = object.clone();
@@ -182,7 +182,7 @@ fn prepare_record_dir(requested: Option<&str>) -> Result<PathBuf, ToolResult> {
         // Straight into the temporary directory, with an unguessable name: a shared parent folder
         // could be made by another user beforehand and then swapped under the recording.
         temp_root.join(format!(
-            "godot-mcp-record-{}",
+            "godot-blaze-record-{}",
             uuid::Uuid::new_v4().simple()
         ))
     };
@@ -328,7 +328,8 @@ mod tests {
     #[tokio::test]
     async fn a_missing_ffmpeg_leaves_the_request_as_png_only() {
         let dir = tempfile::tempdir().expect("record dir");
-        let video = encode_video_with(dir.path(), "gif", 1, "10", "godot-mcp-ffmpeg-missing").await;
+        let video =
+            encode_video_with(dir.path(), "gif", 1, "10", "godot-blaze-ffmpeg-missing").await;
         assert_eq!(video["ffmpeg"], "not_found");
         assert!(video.get("path").is_none());
     }
@@ -393,7 +394,7 @@ mod tests {
         std::fs::remove_dir(&directory).expect("remove");
         assert_eq!(mode, 0o700);
         assert_eq!(parent, Some(std::env::temp_dir()));
-        assert!(name.starts_with("godot-mcp-record-"), "{name}");
+        assert!(name.starts_with("godot-blaze-record-"), "{name}");
     }
 
     /// Runs `encode_video_with` against a shell script that stands in for ffmpeg. A script written

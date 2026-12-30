@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 const PROJECT_PATH_HINTS: &[&str] = &[
     "Pass project_path: the absolute path of a directory that contains project.godot",
     "Or start the MCP server from the project directory (or the folder right above it)",
-    "Or open the project in the Godot Editor with the Godot MCP Bridge plugin enabled",
+    "Or open the project in the Godot Editor with the Godot Blaze plugin enabled",
 ];
 
 /// Where a live-first call goes (TL-10).
@@ -138,7 +138,7 @@ impl ToolManager {
                     return Err(ToolResult::error(
                         "The editor did not report which project it has open, so the call was not sent to it",
                         &[
-                            "Update the Godot MCP Bridge addon to the same version as the server",
+                            "Update the Godot Blaze addon to the same version as the server",
                             "Or close the editor and repeat the call to use the project files directly",
                         ],
                     ));
@@ -246,7 +246,7 @@ impl ToolManager {
                 }
                 None => Err(ToolResult::error(
                     "The editor did not report its project directory",
-                    &["Update the Godot MCP Bridge addon to the same version as the server"],
+                    &["Update the Godot Blaze addon to the same version as the server"],
                 )),
             },
             // Only a missing editor justifies looking in the working directory: an editor that

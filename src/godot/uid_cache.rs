@@ -72,7 +72,7 @@ pub fn record(project: &Path, entries: &[(String, String)]) -> io::Result<UidCac
     if changed == 0 {
         return Ok(UidCacheUpdate::Recorded(0));
     }
-    let temporary = file.with_extension("bin.godot-mcp");
+    let temporary = file.with_extension("bin.godot-blaze");
     fs::write(&temporary, encode(&cache)?)?;
     if let Err(error) = fs::rename(&temporary, &file) {
         let _ = fs::remove_file(&temporary);

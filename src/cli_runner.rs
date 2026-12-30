@@ -23,7 +23,7 @@ const PACK_OUTPUT_CAP: usize = 1024 * 1024;
 /// Where a `godot_run_script` stream that outgrew [`SCRIPT_OUTPUT_CAP`] is kept whole, inside the
 /// project's cache folder, in files of the run's [`LogSlot`]. The next run in the slot replaces
 /// them.
-const SCRIPT_LOG_DIR: &str = ".godot/godot-mcp";
+const SCRIPT_LOG_DIR: &str = ".godot/godot-blaze";
 
 /// The log slots in use, by log folder: script runs in one project that work at the same time
 /// each take the lowest free slot, so they never write or remove each other's logs.
@@ -2130,7 +2130,7 @@ fn create_scratch_dir(purpose: &str) -> Result<PathBuf> {
         .map_or(0, |elapsed| elapsed.as_nanos());
     for attempt in 0..16u32 {
         let dir = std::env::temp_dir().join(format!(
-            "godot-mcp-{purpose}-{}-{nanos:x}-{attempt:x}",
+            "godot-blaze-{purpose}-{}-{nanos:x}-{attempt:x}",
             std::process::id()
         ));
         match builder.create(&dir) {

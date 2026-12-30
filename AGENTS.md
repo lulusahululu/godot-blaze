@@ -1,6 +1,6 @@
 # Agent Guidelines & Engineering Standards
 
-This document establishes the architectural principles, development workflow, and operational rules for AI agents and human contributors developing or interacting with the Godot MCP Server.
+This document establishes the architectural principles, development workflow, and operational rules for AI agents and human contributors developing or interacting with the Godot Blaze Server.
 
 The contribution workflow — one branch, `master`, one build for every supported Godot version, commit and pull request rules — is in [CONTRIBUTING.md](CONTRIBUTING.md). The verification commands below are the same as its Verification section; change both together.
 
@@ -18,7 +18,7 @@ Agents must treat the Godot Editor as a live, stateful environment while ensurin
 
 ### 1. Dual-Mode Operation
 
-- **Live Mode (Primary)**: Connect to the Godot Editor bridge via WebSocket on `GODOT_DEBUG_PORT`; when no port is set, both the server and the addon derive it from the project path (`src/bridge_port.rs` and `addons/godot_mcp/core/bridge_port.gd` must stay equal: `tests/bridge-port-vectors.json`). All scene, node, and property mutations must execute in real time. The bridge listens on loopback only and every command carries the shared token (`<user data dir>/godot-mcp/bridge-<port>.token` or `GODOT_MCP_TOKEN`); never add a code path that skips either.
+- **Live Mode (Primary)**: Connect to the Godot Editor bridge via WebSocket on `GODOT_DEBUG_PORT`; when no port is set, both the server and the addon derive it from the project path (`src/bridge_port.rs` and `addons/godot_mcp/core/bridge_port.gd` must stay equal: `tests/bridge-port-vectors.json`). All scene, node, and property mutations must execute in real time. The bridge listens on loopback only and every command carries the shared token (`<user data dir>/godot-blaze/bridge-<port>.token` or `GODOT_MCP_TOKEN`); never add a code path that skips either.
 - **Headless Mode (Fallback)**: When the editor GUI is not running, fall back to headless CLI invocation (`godot --headless --script ...`) for batch operations, scene scaffolding, and automated testing. Never fail silently if the editor socket is temporarily unreachable; provide clear diagnostic context and suggest launching the editor or falling back to CLI.
 
 ### 2. Safety & Undo/Redo Integration
@@ -101,6 +101,7 @@ Before submitting or committing changes, agents must execute and pass the comple
    godot --headless --check-only --path . --script addons/godot_mcp/editor/shader_ops.gd
    godot --headless --check-only --path . --script addons/godot_mcp/core/runtime_override.gd
    godot --headless --check-only --path . --script addons/godot_mcp/core/bridge_port.gd
+   godot --headless --check-only --path . --script addons/godot_mcp/core/frame_pacer.gd
    godot --headless --check-only --path . --script addons/godot_mcp/core/property_values.gd
    godot --headless --check-only --path . --script addons/godot_mcp/runtime/mcp_runtime.gd
    godot --headless --check-only --path . --script addons/godot_mcp/runtime/ops/rt_hold.gd
@@ -183,7 +184,7 @@ When interacting with a Godot project, agents must adhere to the following workf
    - After a trimmed export (`export_filter` `resources` or `scenes`), smoke-run the pack with `godot_run_pack` and add every path in `missing_resources` to the preset's `export_files` (non-resource files to `include_filter`), then export again.
 
 6. **Feedback to the Maintainers**:
-   - When godot-mcp itself blocks or misleads you (a tool fails for a reason its message does not explain, a needed capability has no tool, a description or schema is wrong), record it with `godot_note_feedback` in English: what you tried, what came back, what you expected, one problem per note. Do not note your own mistakes or problems in the user's project.
+   - When godot-blaze itself blocks or misleads you (a tool fails for a reason its message does not explain, a needed capability has no tool, a description or schema is wrong), record it with `godot_note_feedback` in English: what you tried, what came back, what you expected, one problem per note. Do not note your own mistakes or problems in the user's project.
    - When the request is completed or abandoned, and notes exist, call `godot_draft_feedback`, show the user the complete report (the issue title first, then the issue body), and offer: copy it, open the link, submit it, or discard it.
    - Never call `godot_submit_feedback` without the user's explicit yes in the conversation.
 

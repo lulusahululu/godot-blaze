@@ -9,7 +9,8 @@ The server reads its settings from CLI flags, the environment (e.g. the MCP clie
 | `GODOT_MCP_LSP_PORT` | | `6005` | Port of a running editor's GDScript language server. The `godot_code_*` tools and `godot_validate_script` use it if an editor with the same project open listens there, and otherwise start a private headless editor of the project (started again when another script of the project changed). That editor ends with the server, also when the server is killed. |
 | `GODOT_MCP_TOKEN` | | generated | Shared secret for the bridge. Normally unnecessary, see [Security](security.md). |
 | `GODOT_CONSOLE_PATH` | `--godot-console-path` | | Windows console wrapper. Unused by the server; the editor end-to-end tests use it for editor logs. |
-| `GODOT_MCP_FEEDBACK` | `--feedback` | `full` | Feedback channel for the maintainers: `off`, `draft` (the AI can write a report but never send one) or `full`. A value the server does not recognize gives `draft`. See [Feedback](tools.md#feedback-to-the-maintainers). |
+| `GODOT_MCP_TOOLS` | `--tools` | `core` | Tools in `tools/list`: `core` (the everyday ones, plus `godot_find_tools` and `godot_call_tool`, which open the others) or `full` (every tool, about 95 KB). See [The tool list](tools.md#the-tool-list). |
+| `GODOT_MCP_FEEDBACK` | `--feedback` | `off` | Feedback channel for the maintainers: `off`, `draft` (the AI can write a report but never send one) or `full`. A value the server does not recognize gives `draft`. See [Feedback](tools.md#feedback-to-the-maintainers). |
 | `GODOT_MCP_MOVIE_DIR` | `--movie-dir` | | A folder outside the project that Movie Maker recordings (`godot_run_project` `movie`) may be written to; it is created on the first recording into it. A relative path starts at the folder the server was started in. Without it, a recording must go inside the project. |
 | `GODOT_MCP_GODOT_PATHS` | `--godot-paths` | | More Godot editor executables that `godot_export_project` may run when a call names one in `godot_path` (a custom engine build), separated as `PATH` is: `:` on macOS and Linux, `;` on Windows. Only these and `GODOT_PATH` can be chosen. |
 | `GODOT_MCP_GH_PATH` | `--gh-path` | `gh` on `PATH` | The [GitHub CLI](https://cli.github.com) used when you let the AI submit a report. Set it when your MCP client does not see `gh` on its `PATH`. |
@@ -22,7 +23,7 @@ The server reads two settings files at start-up, both in the `.env` format of [.
 
 | File | Location | May set |
 | --- | --- | --- |
-| Your settings file | `godot-mcp/.env` in your configuration folder: `%APPDATA%\godot-mcp\.env` on Windows, `~/Library/Application Support/godot-mcp/.env` on macOS, `$XDG_CONFIG_HOME/godot-mcp/.env` (or `~/.config/godot-mcp/.env`) on Linux | every variable in the table above |
+| Your settings file | `godot-blaze/.env` in your configuration folder: `%APPDATA%\godot-blaze\.env` on Windows, `~/Library/Application Support/godot-blaze/.env` on macOS, `$XDG_CONFIG_HOME/godot-blaze/.env` (or `~/.config/godot-blaze/.env`) on Linux | every variable in the table above |
 | The project's `.env` | `.env` in the server's working directory only, never in a parent directory | `GODOT_DEBUG_PORT`, `GODOT_MCP_FEEDBACK` and `GODOT_MCP_LSP_PORT` only |
 
 Your settings file wins over the project's `.env`.
@@ -44,3 +45,7 @@ The derived port is FNV-1a 32 of the canonical project path (symlinks resolved, 
 Setups made before 0.10.1 used `9333`. A plugin without a configured port therefore also listens on `9333` while no other editor holds it, so a server with `GODOT_DEBUG_PORT=9333` in its config, or one started outside any project, still reaches the first editor opened. Remove `GODOT_DEBUG_PORT` from the server's config to have each server talk to its own project's editor.
 
 Set the environment variable `GODOT_MCP_NO_BRIDGE=1` for an editor that must not open the bridge at all; the server does this for the private editor it starts for the language server and for the ones that import or export a project. Add the project setting `godot_mcp/verbose` = `true` to log every client connection in the editor's Output panel. Editor Play loads the running-game runtime unless `godot_mcp/runtime_on_play` is `false`.
+
+### Response speed
+
+Godot sleeps 100 ms between frames while the editor's window is unfocused, and the plugin answers once per frame. After a command the plugin therefore shortens that sleep: to 0.5 ms until 250 ms pass without a command, then to 10 ms for 30 seconds, and then the editor has its own value back. The 30 seconds cost some CPU (about 14 % of one core on an Apple M5). Set the project setting `godot_mcp/warm_seconds` to another length (`0` to skip that step), or `godot_mcp/fast_responses` to `false` to leave the editor's timing alone.

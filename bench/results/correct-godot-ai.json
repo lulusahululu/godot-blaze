@@ -1,0 +1,45 @@
+{
+ "server": "godot-ai",
+ "project": "small",
+ "tools": 47,
+ "tools_bytes": 132486,
+ "editor_ready_s": 3.2,
+ "correctness": {
+  "set and save": {
+   "claimed_ok": true,
+   "save_ok": true,
+   "on_disk": true,
+   "verdict": "correct",
+   "reply": "{\"old_value\": {\"x\": 7.0, \"y\": 0.0}, \"path\": \"/Main/G0/N7\", \"property\": \"position\", \"undoable\": true, \"value\": {\"x\": 41.0, \"y\": 42.0}}"
+  },
+  "wrong type": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "{\"error\": {\"code\": \"WRONG_TYPE\", \"message\": \"Cannot coerce String to Vector2; expected {\\\"x\\\":0,\\\"y\\\":0}\", \"data\": {}}}"
+  },
+  "unknown property": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "{\"error\": {\"code\": \"PROPERTY_NOT_ON_CLASS\", \"message\": \"Property 'no_such_property' not found on Node2D (available: auto_translate_mode, clip_children, editor_description, light_mask, material, modulate, oversampling_with_scale, physics_interpolation_mode, pos"
+  },
+  "unknown node": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "{\"error\": {\"code\": \"NODE_NOT_FOUND\", \"message\": \"Node not found: /Main/G0/Nope. Paths are relative to the edited scene root (e.g. \\\"/Main/Child\\\"), not runtime /root/... paths. Scene root is \\\"/Main\\\".\", \"data\": {\"next_call\": {\"tool\": \"scene_get_hierarchy\", \"a"
+  },
+  "sub-resource property": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "{\"error\": {\"code\": \"PROPERTY_NOT_ON_CLASS\", \"message\": \"Property 'texture:width' not found on Sprite2D. Did you mean: texture, texture_filter, texture_repeat? (available: auto_translate_mode, centered, clip_children, editor_description, flip_h, flip_v, frame, "
+  }
+ },
+ "server_rss_mb": 191.2
+}

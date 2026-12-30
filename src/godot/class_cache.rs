@@ -419,7 +419,7 @@ fn write_cache(cache_path: &Path, cache: &Cache) -> Result<(), String> {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos());
     let temporary = cache_path.with_file_name(format!(
-        ".global_script_class_cache.{:x}{nanos:x}.godot-mcp.tmp",
+        ".global_script_class_cache.{:x}{nanos:x}.godot-blaze.tmp",
         std::process::id()
     ));
     std::fs::write(&temporary, cache.render()).map_err(failure)?;

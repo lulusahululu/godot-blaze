@@ -27,6 +27,7 @@ pub use resource_audit::{
     BinaryUidFix, ChangedText, ProjectChanges, ResourceDamage, ResourceRepair,
     TextResourceSnapshot, written_in,
 };
+pub(crate) use runs::ANSWERED_WHILE_STOPPED;
 pub use runs::{GameHub, ProcessStart, Run, RunInfo};
 pub use uid_cache::{UidCacheUpdate, record as record_uids, uid_cache_file};
 pub use variant::{PacketReader, decode_variant, encode_variant, frame_packet};

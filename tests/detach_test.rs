@@ -27,7 +27,7 @@ async fn launched_process_does_not_hold_the_servers_stderr_open() {
     let godot = sleeping_godot(project.path());
     let home = tempfile::tempdir().expect("hermetic home");
 
-    let mut server = Command::new(env!("CARGO_BIN_EXE_godot-mcp"))
+    let mut server = Command::new(env!("CARGO_BIN_EXE_godot-blaze"))
         .env("GODOT_PATH", &godot)
         .env("GODOT_DEBUG_PORT", free_port().to_string())
         .env_remove("GODOT_MCP_TOKEN")
@@ -40,7 +40,7 @@ async fn launched_process_does_not_hold_the_servers_stderr_open() {
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
-        .expect("spawn godot-mcp");
+        .expect("spawn godot-blaze");
 
     let mut stdin = server.stdin.take().expect("stdin");
     let mut stdout = BufReader::new(server.stdout.take().expect("stdout")).lines();

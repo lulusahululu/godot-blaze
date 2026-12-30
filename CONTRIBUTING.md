@@ -1,10 +1,10 @@
-# Contributing to godot-mcp
+# Contributing to godot-blaze
 
 Thank you for helping. This guide takes you from a first question to a merged change. It is written for people and for AI agents alike: every rule is a single instruction, and every command can be copied as it is.
 
 | You want to | Go to |
 | --- | --- |
-| Ask a question or report a bug | [Issues](https://github.com/zeegzoog/godot-mcp/issues) |
+| Ask a question or report a bug | [Issues](https://github.com/lulusahululu/godot-blaze/issues) |
 | Report a security vulnerability | [SECURITY.md](SECURITY.md) (privately, never in an issue) |
 | Work on the code as an AI agent | [AGENTS.md](AGENTS.md), then this guide |
 | Know the license of your contribution | [License](#license) |
@@ -13,7 +13,7 @@ Thank you for helping. This guide takes you from a first question to a merged ch
 
 - **Questions:** open an issue. The repository has no Discussions.
 - **Bug reports:** open an issue with:
-  - the godot-mcp version (`version=` in `addons/godot_mcp/plugin.cfg`), the Godot version and the operating system;
+  - the godot-blaze version (`version=` in `addons/godot_mcp/plugin.cfg`), the Godot version and the operating system;
   - the MCP client you use (Claude Code, Cursor, VS Code, …);
   - the steps to reproduce, what you expected and what happened;
   - the server log if it helps: run the server with `RUST_LOG=godot_mcp=debug`; the log goes to stderr.
@@ -38,8 +38,8 @@ Thank you for helping. This guide takes you from a first question to a merged ch
 3. Clone and build:
 
    ```bash
-   git clone https://github.com/zeegzoog/godot-mcp.git
-   cd godot-mcp
+   git clone https://github.com/lulusahululu/godot-blaze.git
+   cd godot-blaze
    cargo build
    ```
 
@@ -50,7 +50,7 @@ Thank you for helping. This guide takes you from a first question to a merged ch
 
 ## Technology Scope
 
-godot-mcp is built on a fixed set of technologies, and every change stays inside it:
+godot-blaze is built on a fixed set of technologies, and every change stays inside it:
 
 - Godot Engine and its own tools: the editor, GDScript, the language server, the remote debugger, the exporter and the importers.
 - Rust and the crates declared in `Cargo.toml`; the addon uses GDScript and the Godot API only.
@@ -113,6 +113,7 @@ godot --headless --check-only --path . --script addons/godot_mcp/editor/import_o
 godot --headless --check-only --path . --script addons/godot_mcp/editor/shader_ops.gd
 godot --headless --check-only --path . --script addons/godot_mcp/core/runtime_override.gd
 godot --headless --check-only --path . --script addons/godot_mcp/core/bridge_port.gd
+godot --headless --check-only --path . --script addons/godot_mcp/core/frame_pacer.gd
 godot --headless --check-only --path . --script addons/godot_mcp/core/property_values.gd
 godot --headless --check-only --path . --script addons/godot_mcp/runtime/mcp_runtime.gd
 godot --headless --check-only --path . --script addons/godot_mcp/runtime/ops/rt_hold.gd
@@ -166,7 +167,7 @@ GODOT_PATH=/path/to/godot cargo test --test runtime_e2e_test addon_scripts_have_
 
 An AI assistant, the repo steward, works the issue tracker and the pull requests on behalf of the maintainers. Every message it writes says that an AI wrote it.
 
-- **What it does:** it gives each new issue a type and a priority, asks for missing details, answers questions, closes duplicates, reviews pull requests, fixes accepted issues through pull requests of its own, and keeps the project board "godot-mcp issues and pull requests" current.
+- **What it does:** it gives each new issue a type and a priority, asks for missing details, answers questions, closes duplicates, reviews pull requests, fixes accepted issues through pull requests of its own, and keeps the project board "godot-blaze issues and pull requests" current.
 - **What the maintainers decide:** every release, and what the assistant cannot settle. The assistant decides the rest itself: whether a change or a feature fits the project, and it merges or declines a contributor's pull request (`autonomy.merge_external` in `.github/steward.yml`) after it has read the whole diff and run the checks of [Verification](#verification) (CI runs them on every supported Godot version). A change to a protected file is merged by the assistant only when the file is `ci.yml`, the release skill's `SKILL.md`, `Cargo.toml` or `Cargo.lock` and every changed line of it is a plain one: a syntax-check line or a `cargo test --test` step, a registry dependency, a package whose checksum crates.io confirms. A maintainer merges everything else that touches build scripts, `.github/`, `.agents/`, `.claude/` or the Cargo configuration, and any change to the assistant's own rules, scripts and workflows. A maintainer can step in at any time.
 - **Priorities:**
 
@@ -211,4 +212,4 @@ Maintainers publish releases with the agent skill in `.agents/skills/release/SKI
 
 ## License
 
-godot-mcp is licensed under the [MIT License](LICENSE). By contributing, you agree that your contribution is licensed under the same terms. There is no separate contributor agreement.
+godot-blaze is licensed under the [MIT License](LICENSE). By contributing, you agree that your contribution is licensed under the same terms. There is no separate contributor agreement.

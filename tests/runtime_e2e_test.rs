@@ -7,11 +7,11 @@
 
 mod common;
 
-use godot_mcp::bridge::BridgeClient;
-use godot_mcp::cli_runner::CliRunner;
-use godot_mcp::godot::{BinaryUid, binary_uid};
-use godot_mcp::protocol::ToolResult;
-use godot_mcp::tools::ToolManager;
+use godot_blaze::bridge::BridgeClient;
+use godot_blaze::cli_runner::CliRunner;
+use godot_blaze::godot::{BinaryUid, binary_uid};
+use godot_blaze::protocol::ToolResult;
+use godot_blaze::tools::ToolManager;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -72,8 +72,8 @@ fn text_of(result: &ToolResult) -> String {
         .content
         .iter()
         .filter_map(|item| match item {
-            godot_mcp::protocol::ToolContent::Text { text } => Some(text.as_str()),
-            godot_mcp::protocol::ToolContent::Image { .. } => None,
+            godot_blaze::protocol::ToolContent::Text { text } => Some(text.as_str()),
+            godot_blaze::protocol::ToolContent::Image { .. } => None,
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -482,7 +482,7 @@ async fn running_game_accepts_input_and_can_be_inspected() {
     assert!(
         shot.content
             .iter()
-            .all(|item| !matches!(item, godot_mcp::protocol::ToolContent::Image { .. })),
+            .all(|item| !matches!(item, godot_blaze::protocol::ToolContent::Image { .. })),
         "a headless game must not return image bytes"
     );
     assert!(text_of(&shot).contains("headless"), "{}", text_of(&shot));
@@ -2342,7 +2342,7 @@ async fn windowed_screenshot_returns_a_sheet_and_a_diff() {
     assert!(
         first.content.iter().any(|item| matches!(
             item,
-            godot_mcp::protocol::ToolContent::Image { mime_type, .. } if mime_type == "image/png"
+            godot_blaze::protocol::ToolContent::Image { mime_type, .. } if mime_type == "image/png"
         )),
         "windowed capture returned no PNG"
     );
@@ -3364,7 +3364,7 @@ async fn held_windowed_game_captures_the_last_drawn_frame() {
     assert!(
         first.content.iter().any(|item| matches!(
             item,
-            godot_mcp::protocol::ToolContent::Image { mime_type, .. } if mime_type == "image/png"
+            godot_blaze::protocol::ToolContent::Image { mime_type, .. } if mime_type == "image/png"
         )),
         "a held capture returned no PNG: {}",
         text_of(&first)
@@ -3928,7 +3928,8 @@ async fn game_call_refuses_what_could_take_the_game_apart_and_converts_argument_
         .as_array()
         .expect("nodes")
         .iter()
-        .filter_map(|node| node["name"].as_str())
+        .filter_map(|node| node["path"].as_str())
+        .filter_map(|path| path.rsplit('/').next())
         .collect();
     assert!(
         names.contains(&"Mark") && names.contains(&"Pad"),
@@ -5687,7 +5688,7 @@ async fn headless_game_sets_a_shader_parameter_on_a_material() {
         recorded
             .content
             .iter()
-            .all(|item| !matches!(item, godot_mcp::protocol::ToolContent::Image { .. })),
+            .all(|item| !matches!(item, godot_blaze::protocol::ToolContent::Image { .. })),
         "a headless recording returned image bytes"
     );
     let leftover = std::fs::read_dir(shots.path()).unwrap().count();
@@ -5737,7 +5738,7 @@ async fn windowed_game_records_frames_as_png_files() {
         recorded
             .content
             .iter()
-            .all(|item| matches!(item, godot_mcp::protocol::ToolContent::Text { .. })),
+            .all(|item| matches!(item, godot_blaze::protocol::ToolContent::Text { .. })),
         "a recording must return paths, not image bytes: {}",
         text_of(&recorded)
     );
@@ -9584,7 +9585,9 @@ fn project_files(root: &Path) -> Vec<String> {
 /// Width and height of the PNG image in a tool answer, read from its IHDR chunk.
 fn answer_png_size(result: &ToolResult) -> Option<(u32, u32)> {
     let data = result.content.iter().find_map(|item| match item {
-        godot_mcp::protocol::ToolContent::Image { data, mime_type } if mime_type == "image/png" => {
+        godot_blaze::protocol::ToolContent::Image { data, mime_type }
+            if mime_type == "image/png" =>
+        {
             Some(data.as_str())
         }
         _ => None,
@@ -9883,7 +9886,7 @@ fn world_map_image(result: &ToolResult) -> (Vec<u8>, String) {
         .content
         .iter()
         .find_map(|item| match item {
-            godot_mcp::protocol::ToolContent::Image { data, mime_type } => {
+            godot_blaze::protocol::ToolContent::Image { data, mime_type } => {
                 Some((data.as_str(), mime_type.clone()))
             }
             _ => None,
@@ -9929,7 +9932,7 @@ async fn world_map_draws_zones_and_names_the_ones_without_ground() {
     assert!(
         map.content
             .iter()
-            .all(|item| matches!(item, godot_mcp::protocol::ToolContent::Text { .. })),
+            .all(|item| matches!(item, godot_blaze::protocol::ToolContent::Text { .. })),
         "with output_path the reply carries paths, not a picture"
     );
     let reply = text_of(&map);
@@ -11434,7 +11437,7 @@ async fn run_output_lists_what_the_debugger_errors_tab_counts() {
     let stopped = call(&tools, "godot_stop_project", json!({"run_id": run_id})).await;
     assert!(!stopped.is_error, "{}", text_of(&stopped));
     // What the run reported outlasts it.
-    let after = call(&tools, "godot_run_output", json!({})).await;
+    let after = call(&tools, "godot_run_output", json!({"level": "warning"})).await;
     let after = json_of(&after);
     assert!(
         group_with(&after["debugger_errors"], "UNUSED_VARIABLE").is_some(),

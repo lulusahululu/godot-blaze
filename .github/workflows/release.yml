@@ -58,13 +58,13 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Package addon archive
-        run: zip -r godot-mcp-addon.zip addons/godot_mcp
+        run: zip -r godot-blaze-addon.zip addons/godot_mcp
 
       - name: Keep the archive for the release
         uses: actions/upload-artifact@v7
         with:
-          name: godot-mcp-addon
-          path: godot-mcp-addon.zip
+          name: godot-blaze-addon
+          path: godot-blaze-addon.zip
           if-no-files-found: error
 
   build:
@@ -77,19 +77,19 @@ jobs:
         config:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            bin: godot-mcp.exe
+            bin: godot-blaze.exe
             archive_ext: zip
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
-            bin: godot-mcp
+            bin: godot-blaze
             archive_ext: tar.gz
           - os: macos-latest
             target: x86_64-apple-darwin
-            bin: godot-mcp
+            bin: godot-blaze
             archive_ext: tar.gz
           - os: macos-latest
             target: aarch64-apple-darwin
-            bin: godot-mcp
+            bin: godot-blaze
             archive_ext: tar.gz
     steps:
       - name: Checkout the tag
@@ -109,19 +109,19 @@ jobs:
         shell: bash
         run: |
           cd target/${{ matrix.config.target }}/release
-          tar -czf "${{ github.workspace }}/godot-mcp-${{ matrix.config.target }}.tar.gz" ${{ matrix.config.bin }}
+          tar -czf "${{ github.workspace }}/godot-blaze-${{ matrix.config.target }}.tar.gz" ${{ matrix.config.bin }}
 
       - name: Package archive (Windows)
         if: matrix.config.archive_ext == 'zip'
         shell: pwsh
         run: |
-          Compress-Archive -Path "target/${{ matrix.config.target }}/release/${{ matrix.config.bin }}" -DestinationPath "godot-mcp-${{ matrix.config.target }}.zip"
+          Compress-Archive -Path "target/${{ matrix.config.target }}/release/${{ matrix.config.bin }}" -DestinationPath "godot-blaze-${{ matrix.config.target }}.zip"
 
       - name: Keep the archive for the release
         uses: actions/upload-artifact@v7
         with:
-          name: godot-mcp-${{ matrix.config.target }}
-          path: godot-mcp-${{ matrix.config.target }}.${{ matrix.config.archive_ext }}
+          name: godot-blaze-${{ matrix.config.target }}
+          path: godot-blaze-${{ matrix.config.target }}.${{ matrix.config.archive_ext }}
           if-no-files-found: error
 
   publish:
@@ -139,7 +139,7 @@ jobs:
       - name: Collect the archives
         uses: actions/download-artifact@v8
         with:
-          pattern: godot-mcp-*
+          pattern: godot-blaze-*
           merge-multiple: true
           path: dist
 

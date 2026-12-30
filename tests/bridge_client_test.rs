@@ -3,8 +3,8 @@
 mod common;
 
 use common::{MockBridge, Reply, free_port};
-use godot_mcp::bridge::BridgeClient;
-use godot_mcp::error::McpError;
+use godot_blaze::bridge::BridgeClient;
+use godot_blaze::error::McpError;
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
@@ -121,7 +121,7 @@ async fn a_reply_up_to_the_editor_limit_arrives_in_one_frame() {
 /// way out, instead of being buffered.
 #[tokio::test]
 async fn a_reply_over_the_limit_fails_with_the_reason() {
-    let data = "A".repeat(godot_mcp::bridge::MAX_EDITOR_MESSAGE + 1024);
+    let data = "A".repeat(godot_blaze::bridge::MAX_EDITOR_MESSAGE + 1024);
     let bridge = MockBridge::start(move |_| Reply::Ok(json!({"data": data}))).await;
     let client = BridgeClient::new(bridge.port).with_timeout(Duration::from_secs(30));
 

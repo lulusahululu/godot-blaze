@@ -163,7 +163,7 @@ impl ToolManager {
                 Some(u64::from(pid)),
                 false,
                 format!(
-                    "'{dir}' is already open in the Godot editor this server launched (PID: {pid}), so no second editor was started. That editor is not connected yet: it may still be starting, or its Godot MCP Bridge plugin is not enabled. godot_close_editor closes it."
+                    "'{dir}' is already open in the Godot editor this server launched (PID: {pid}), so no second editor was started. That editor is not connected yet: it may still be starting, or its Godot Blaze plugin is not enabled. godot_close_editor closes it."
                 ),
             )
         })
@@ -196,7 +196,7 @@ impl ToolManager {
                 let Some(dir) = info.get("project_dir").and_then(Value::as_str) else {
                     return ToolResult::error(
                         "The editor did not report which project it has open, so it was not closed",
-                        &["Update the Godot MCP Bridge addon to the same version as the server"],
+                        &["Update the Godot Blaze addon to the same version as the server"],
                     );
                 };
                 match &target {
@@ -268,7 +268,7 @@ impl ToolManager {
                 format!(
                     "The editor for '{dir}' was asked to quit but did not report its process id, so its exit could not be checked"
                 ),
-                &["Update the Godot MCP Bridge addon to the same version as the server"],
+                &["Update the Godot Blaze addon to the same version as the server"],
             );
         };
         let discarded = listed("discarded_scenes")
@@ -326,7 +326,7 @@ impl ToolManager {
                     "No Godot editor for '{shown}' was closed: {connected}, and this server did not launch one for it that still runs"
                 ),
                 &[
-                    "If the editor runs, enable the Godot MCP Bridge plugin in it and make sure it listens on the port this server uses",
+                    "If the editor runs, enable the Godot Blaze plugin in it and make sure it listens on the port this server uses",
                     "Close the editor yourself; another project's editor is never closed by this tool",
                 ],
             );
@@ -338,7 +338,7 @@ impl ToolManager {
                 ),
                 &[
                     "Pass discard: true to stop it; changes it has not saved are lost",
-                    "Or enable the Godot MCP Bridge plugin in it, so godot_close_editor can check for unsaved changes",
+                    "Or enable the Godot Blaze plugin in it, so godot_close_editor can check for unsaved changes",
                 ],
             );
         }

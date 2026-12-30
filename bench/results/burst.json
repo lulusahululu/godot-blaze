@@ -1,0 +1,97 @@
+[
+ {
+  "label": "focused default",
+  "want_focus": true,
+  "focus_ok": 1.0,
+  "back_to_back": {
+   "n": 150,
+   "p50": 6.9,
+   "p95": 7.15,
+   "max": 7.56
+  },
+  "after_pause": {
+   "n": 12,
+   "p50": 2.8,
+   "p95": 7.08,
+   "max": 7.08
+  },
+  "idle_cpu_pct": 17.3,
+  "idle_fps": 145.5
+ },
+ {
+  "label": "unfocused default",
+  "want_focus": false,
+  "focus_ok": 1.0,
+  "back_to_back": {
+   "n": 60,
+   "p50": 99.97,
+   "p95": 100.86,
+   "max": 101.08
+  },
+  "after_pause": {
+   "n": 30,
+   "p50": 68.29,
+   "p95": 97.6,
+   "max": 98.98
+  },
+  "idle_cpu_pct": 2.3,
+  "idle_fps": 10.1
+ },
+ {
+  "label": "unfocused + burst 0.5ms",
+  "want_focus": false,
+  "focus_ok": 1.0,
+  "back_to_back": {
+   "n": 300,
+   "p50": 0.5,
+   "p95": 0.55,
+   "max": 48.69
+  },
+  "after_pause": {
+   "n": 30,
+   "p50": 37.5,
+   "p95": 80.77,
+   "max": 88.94
+  },
+  "idle_cpu_pct": 4.5,
+  "idle_fps": 92.3
+ },
+ {
+  "label": "unfocused, 10ms idle + burst 0.5ms",
+  "want_focus": false,
+  "focus_ok": 1.0,
+  "back_to_back": {
+   "n": 300,
+   "p50": 0.5,
+   "p95": 0.55,
+   "max": 1.64
+  },
+  "after_pause": {
+   "n": 30,
+   "p50": 5.92,
+   "p95": 10.15,
+   "max": 10.27
+  },
+  "idle_cpu_pct": 16.6,
+  "idle_fps": 178.7
+ },
+ {
+  "label": "unfocused, 20ms idle + burst 0.5ms",
+  "want_focus": false,
+  "focus_ok": 1.0,
+  "back_to_back": {
+   "n": 300,
+   "p50": 0.5,
+   "p95": 0.57,
+   "max": 7.95
+  },
+  "after_pause": {
+   "n": 30,
+   "p50": 9.81,
+   "p95": 18.94,
+   "max": 19.91
+  },
+  "idle_cpu_pct": 11.6,
+  "idle_fps": 130.8
+ }
+]

@@ -1,6 +1,6 @@
 use crate::bridge::BridgeClient;
 use crate::cli_runner::{ClassKind, CliRunner};
-use crate::config::FeedbackMode;
+use crate::config::{FeedbackMode, ToolSet};
 use crate::error::McpError;
 use crate::godot::GameHub;
 use crate::journal::EvidenceKind;
@@ -20,6 +20,7 @@ use tokio::io::AsyncWriteExt;
 
 mod addon_update;
 mod authoring;
+mod catalog;
 mod code;
 mod editor;
 mod exit_leaks;
@@ -145,6 +146,27 @@ impl ToolManager {
         self
     }
 
+    /// Chooses which tools `tools/list` shows. Call it once at start-up; a later call has no effect.
+    pub fn configure_tool_set(set: ToolSet) {
+        let _ = TOOL_SET.set(set);
+    }
+
+    /// The tools `tools/list` shows. The others are reached through `godot_find_tools` and
+    /// `godot_call_tool`, or by name.
+    pub fn listed_tools() -> Vec<Tool> {
+        Self::tools_in(TOOL_SET.get().copied().unwrap_or_default())
+    }
+
+    /// The tools shown for `set`.
+    pub fn tools_in(set: ToolSet) -> Vec<Tool> {
+        registry()
+            .tools
+            .iter()
+            .filter(|tool| catalog::is_listed(&tool.name, set))
+            .cloned()
+            .collect()
+    }
+
     /// Return the list of all registered tools with their input schemas
     pub fn list_tools() -> Vec<Tool> {
         registry().tools.clone()
@@ -156,6 +178,22 @@ impl ToolManager {
 
     /// Dispatch tool calls to live bridge or CLI runner
     pub async fn call_tool(self: Arc<Self>, name: &str, mut args: Value) -> ToolResult {
+        let called;
+        let name = if name == catalog::CALL {
+            match catalog::target(&args) {
+                Ok((target, arguments)) => {
+                    args = arguments;
+                    called = target;
+                    called.as_str()
+                }
+                Err(refusal) => {
+                    self.observe(name, &refusal, EvidenceKind::InvalidArguments);
+                    return refusal;
+                }
+            }
+        } else {
+            name
+        };
         let Some((tool, module)) = registry().find(name) else {
             return ToolResult::error(
                 format!("Tool '{name}' is not recognized"),
@@ -189,6 +227,7 @@ impl ToolManager {
 
         let result = match module {
             Module::Manager => self.call_manager(name, args).await,
+            Module::Catalog => catalog::find(&args),
             Module::Authoring => authoring::call(&self, name, args).await,
             Module::InputMap => input_map::call(&self, name, args).await,
             Module::Files => files::call(&self, args).await,
@@ -275,7 +314,7 @@ impl ToolManager {
             Ok(version) => ToolResult::json(&json!({
                 "source": "godot",
                 "version_string": version,
-                "message": "Answered by the Godot executable: no editor is connected. Open the project with godot_launch_editor and enable the Godot MCP Bridge plugin to edit it live.",
+                "message": "Answered by the Godot executable: no editor is connected. Open the project with godot_launch_editor and enable the Godot Blaze plugin to edit it live.",
             })),
             Err(e) => ToolResult::error(
                 format!("Failed to retrieve Godot version: {e}"),
@@ -330,7 +369,7 @@ impl ToolManager {
                     }
                     _ => ToolResult::error(
                         "Invalid image response received from the Godot viewport",
-                        &["Update the Godot MCP Bridge addon to the same version as the server"],
+                        &["Update the Godot Blaze addon to the same version as the server"],
                     ),
                 }
             }
@@ -786,9 +825,9 @@ fn user_args_of(args: &Value) -> Result<Option<Vec<String>>, ToolResult> {
         }
         // The runtime reads these two from the same list: a caller's copy would hold or retime a
         // game the server believes is running freely.
-        if text.starts_with("--godot-mcp-") {
+        if text.starts_with("--godot-blaze-") {
             return Err(ToolResult::error(
-                "user_args cannot start with --godot-mcp-: the server reserves those for itself",
+                "user_args cannot start with --godot-blaze-: the server reserves those for itself",
                 &[
                     "Use held: true on godot_run_project to start the game held",
                     "Pass only the flags the game itself reads",
@@ -894,7 +933,7 @@ fn bridge_error_result(error: &McpError) -> ToolResult {
                 message.clone(),
                 &[
                     "Launch Godot Editor with your project (godot_launch_editor can do it)",
-                    "Ensure 'Godot MCP Bridge' plugin is enabled in Project Settings -> Plugins",
+                    "Ensure 'Godot Blaze' plugin is enabled in Project Settings -> Plugins",
                     "Start this server in the editor's project directory so both derive the same port, or set the addon's project setting godot_mcp/bridge_port to the port named in the error (the editor's Output panel shows the port it listens on)",
                 ],
             )
@@ -904,7 +943,7 @@ fn bridge_error_result(error: &McpError) -> ToolResult {
             detail.clone(),
             &[
                 "The editor may be busy (importing, modal dialog) or restarting; retry in a moment",
-                "Look for [Godot MCP] messages in the editor's Output panel",
+                "Look for [Godot Blaze] messages in the editor's Output panel",
             ],
         )
         .with_error_code("BRIDGE_ERROR", detail, None),
@@ -1107,10 +1146,12 @@ fn message_code(message: &str) -> Option<&'static str> {
 
 /// Which feedback tools the catalog holds; set once at start-up by `configure_catalog`.
 static CATALOG_MODE: OnceLock<FeedbackMode> = OnceLock::new();
+static TOOL_SET: OnceLock<ToolSet> = OnceLock::new();
 
 /// The module whose `call` handles a tool; `Manager` is `ToolManager::call_manager`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Module {
+    Catalog,
     Manager,
     Authoring,
     ResourceProps,
@@ -1136,7 +1177,15 @@ struct Registry {
 }
 
 impl Registry {
-    fn new(catalog: Vec<(Module, Vec<Tool>)>) -> Self {
+    fn new(mut catalog: Vec<(Module, Vec<Tool>)>) -> Self {
+        let others: Vec<&str> = catalog
+            .iter()
+            .flat_map(|(_, declared)| declared)
+            .map(|tool| tool.name.as_str())
+            .filter(|name| !catalog::is_core(name))
+            .collect();
+        let openers = catalog::tools(&others);
+        catalog.push((Module::Catalog, openers));
         let mut tools = Vec::new();
         let mut owners = HashMap::new();
         for (module, declared) in catalog {

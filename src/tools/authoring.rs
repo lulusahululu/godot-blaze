@@ -532,7 +532,7 @@ async fn create_resource(tools: &ToolManager, args: &Value) -> ToolResult {
                             super::export::tail(&load.output)
                         ),
                         &[
-                            "Open the project in the editor with the Godot MCP Bridge plugin and create the resource there",
+                            "Open the project in the editor with the Godot Blaze plugin and create the resource there",
                             "Report this with godot_note_feedback: the text the server writes should load in this Godot version",
                         ],
                     );
@@ -595,7 +595,7 @@ fn class_check_failed(error: &McpError) -> ToolResult {
         format!("The class could not be checked with the engine, so no file was written: {error}"),
         &[
             "Verify GODOT_PATH points to a working Godot executable",
-            "Or open the project in the editor with the Godot MCP Bridge plugin, which checks the class itself",
+            "Or open the project in the editor with the Godot Blaze plugin, which checks the class itself",
         ],
     )
 }
@@ -707,10 +707,10 @@ async fn editor_attach(tools: &ToolManager, args: &Value) -> Result<Value, McpEr
 async fn write_attached_script(tools: &ToolManager, args: &Value) -> ToolResult {
     let Some(scene_path) = str_arg(args, "scene_path") else {
         return ToolResult::error(
-            "No editor with the Godot MCP Bridge has this project open, and no scene_path was given, so there is no scene to attach the script in",
+            "No editor with the Godot Blaze has this project open, and no scene_path was given, so there is no scene to attach the script in",
             &[
                 "Pass scene_path (a res:// .tscn) and project_path to change that scene file as text",
-                "Or open the project in the editor with the Godot MCP Bridge plugin and attach it in the edited scene",
+                "Or open the project in the editor with the Godot Blaze plugin and attach it in the edited scene",
             ],
         );
     };
@@ -793,7 +793,7 @@ async fn write_attached_script(tools: &ToolManager, args: &Value) -> ToolResult 
                 format!("{scene_res} was not changed: {problem}"),
                 &[
                     "Pass node_path relative to the scene root (. for the root), as the scene file declares it",
-                    "Or open the project in the editor with the Godot MCP Bridge plugin and attach it there",
+                    "Or open the project in the editor with the Godot Blaze plugin and attach it there",
                 ],
             );
         }
@@ -872,7 +872,7 @@ fn write_replacing(file: &Path, body: &str) -> std::io::Result<()> {
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let temporary = file.with_file_name(format!(".{name}.{}.godot-mcp.tmp", std::process::id()));
+    let temporary = file.with_file_name(format!(".{name}.{}.godot-blaze.tmp", std::process::id()));
     std::fs::write(&temporary, body)?;
     std::fs::rename(&temporary, file).inspect_err(|_| {
         let _ = std::fs::remove_file(&temporary);
@@ -1368,7 +1368,7 @@ async fn write_setting_on_disk(
                     ),
                     &[
                         "Verify GODOT_PATH points to a working Godot executable",
-                        "Or open the project in the editor with the Godot MCP Bridge plugin, which checks the type itself",
+                        "Or open the project in the editor with the Godot Blaze plugin, which checks the type itself",
                     ],
                 );
             }
@@ -1496,7 +1496,7 @@ async fn write_setting_text_on_disk(
                 ),
                 &[
                     "Verify GODOT_PATH points to a working Godot executable",
-                    "Or open the project in the editor with the Godot MCP Bridge plugin, which reads the text itself",
+                    "Or open the project in the editor with the Godot Blaze plugin, which reads the text itself",
                 ],
             );
         }

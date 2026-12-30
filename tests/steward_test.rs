@@ -1430,7 +1430,12 @@ fn a_release_tag_must_sit_on_master_with_the_version_and_the_notes() {
     git(&repo, &["add", "--all"], day);
     git(
         &repo,
-        &["commit", "--quiet", "-m", "chore(release): godot-mcp 0.2.0"],
+        &[
+            "commit",
+            "--quiet",
+            "-m",
+            "chore(release): godot-blaze 0.2.0",
+        ],
         day,
     );
     git(&repo, &["tag", "-a", "v0.2.0", "-m", "0.2.0"], day);
@@ -1449,7 +1454,12 @@ fn a_release_tag_must_sit_on_master_with_the_version_and_the_notes() {
     git(&repo, &["add", "--all"], day);
     git(
         &repo,
-        &["commit", "--quiet", "-m", "chore(release): godot-mcp 0.3.0"],
+        &[
+            "commit",
+            "--quiet",
+            "-m",
+            "chore(release): godot-blaze 0.3.0",
+        ],
         day,
     );
     git(

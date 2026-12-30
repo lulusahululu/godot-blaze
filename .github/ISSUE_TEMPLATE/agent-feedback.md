@@ -1,6 +1,6 @@
 ---
 name: Feedback from an AI assistant
-about: A report drafted by an AI assistant through godot-mcp's feedback channel, or written by hand in the same shape
+about: A report drafted by an AI assistant through godot-blaze's feedback channel, or written by hand in the same shape
 title: "[agent-feedback] "
 labels: agent-feedback
 ---
@@ -27,7 +27,7 @@ blocked, workaround or minor.
 
 | Item | Value |
 | --- | --- |
-| godot-mcp | |
+| godot-blaze | |
 | Addon | |
 | Godot | |
 | Platform | |

@@ -97,7 +97,7 @@ pub async fn call(tools: &ToolManager, args: Value) -> ToolResult {
                 what,
                 &[
                     "Call godot_update_addon again with restart_editor: true: it closes the editor (refused while scenes or scripts are unsaved), installs and opens it again",
-                    "Or disable and enable Godot MCP Bridge in Project → Project Settings → Plugins after closing the editor and updating",
+                    "Or disable and enable Godot Blaze in Project → Project Settings → Plugins after closing the editor and updating",
                 ],
             );
         }
@@ -129,7 +129,7 @@ pub async fn call(tools: &ToolManager, args: Value) -> ToolResult {
         Err(error) => {
             return ToolResult::error(
                 format!("The addon was installed, but project.godot could not be updated: {error}"),
-                &["Enable Godot MCP Bridge in Project → Project Settings → Plugins"],
+                &["Enable Godot Blaze in Project → Project Settings → Plugins"],
             );
         }
     };
@@ -157,7 +157,7 @@ pub async fn call(tools: &ToolManager, args: Value) -> ToolResult {
     );
     if !restarted && enabled_now {
         answer["note"] = json!(
-            "If an editor has this project open with the plugin disabled, it keeps its own copy of project.godot: enable Godot MCP Bridge in Project → Project Settings → Plugins there"
+            "If an editor has this project open with the plugin disabled, it keeps its own copy of project.godot: enable Godot Blaze in Project → Project Settings → Plugins there"
         );
     }
     ToolResult::text(serde_json::to_string_pretty(&answer).unwrap_or_default())
@@ -372,18 +372,18 @@ pub(super) async fn explain_unknown_command(
     let on_disk = dir.as_deref().map(addon::installed);
     let what = if on_disk == Some(Installed::Version(SERVER_VERSION.to_string())) {
         format!(
-            "The editor runs Godot MCP addon {version}: {lacks}, which {tool} needs, so the '{command}' command was not run. The addon on disk is already {SERVER_VERSION} (this server's version), but the editor loaded the older one"
+            "The editor runs Godot Blaze addon {version}: {lacks}, which {tool} needs, so the '{command}' command was not run. The addon on disk is already {SERVER_VERSION} (this server's version), but the editor loaded the older one"
         )
     } else {
         format!(
-            "The editor's Godot MCP addon ({version}) is older than this server ({SERVER_VERSION}): {lacks}, which {tool} needs, so the '{command}' command was not run"
+            "The editor's Godot Blaze addon ({version}) is older than this server ({SERVER_VERSION}): {lacks}, which {tool} needs, so the '{command}' command was not run"
         )
     };
     ToolResult::error(
         what.clone(),
         &[
             &update_hint(dir.as_deref()),
-            "Or disable and enable Godot MCP Bridge in Project → Project Settings → Plugins once the addon on disk is this server's version",
+            "Or disable and enable Godot Blaze in Project → Project Settings → Plugins once the addon on disk is this server's version",
             "Or close the editor: tools that work without it then use the project files",
         ],
     )
@@ -450,7 +450,7 @@ pub(super) async fn flag_other_build(
         return result;
     }
     let note = format!(
-        "\n\nNote: the editor runs Godot MCP addon {SERVER_VERSION} of another build than this server's (same version, other scripts), so this answer may come from older addon code. {}, then call again.",
+        "\n\nNote: the editor runs Godot Blaze addon {SERVER_VERSION} of another build than this server's (same version, other scripts), so this answer may come from older addon code. {}, then call again.",
         update_hint(editor.project_dir.as_deref())
     );
     if let Some(ToolContent::Text { text }) = result.content.first_mut() {
@@ -466,7 +466,7 @@ pub(super) async fn file_fallback_note(tools: &ToolManager, command: &str, done:
         "addon_version": version,
         "server_version": SERVER_VERSION,
         "note": format!(
-            "The editor's Godot MCP addon ({version}) is older than this server ({SERVER_VERSION}) and has no '{command}' command, so {done}. {}",
+            "The editor's Godot Blaze addon ({version}) is older than this server ({SERVER_VERSION}) and has no '{command}' command, so {done}. {}",
             update_hint(dir.as_deref())
         ),
     })

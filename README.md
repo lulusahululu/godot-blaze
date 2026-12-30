@@ -1,71 +1,128 @@
-# Godot MCP Server
+# Godot Blaze
 
-A fast, cross-platform [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server, written in Rust, that lets AI assistants inspect and edit a live Godot 4 editor.
+Let Claude and other AI assistants see, edit, run and debug your Godot 4 game. A fast Godot MCP ([Model Context Protocol](https://modelcontextprotocol.io)) server: one Rust program and a small Godot addon. No Node.js or Python.
 
-- **One native binary** for Windows, Linux, and macOS (Intel and Apple Silicon). No Node.js or Python.
-- **Live editor bridge.** A small GDScript plugin exposes the open scenes over a local WebSocket (loopback only, token-protected). Node edits go through `EditorUndoRedoManager`, so anything the AI changes can be undone with `Ctrl+Z`.
-- **Headless fallback.** Without a running editor, the server calls the Godot binary directly to report the engine version, validate scripts, launch the editor, run the project as a managed game and ask Godot's language server about scripts. It writes scripts, scenes (a root of a global `class_name` included), resources and project settings as files, and attaches a script to a node of a text scene.
+> Built on [zeegzoog/godot-mcp](https://github.com/zeegzoog/godot-mcp) v0.21.0 (MIT) by Oleg Alexandrov and contributors, who wrote most of the tools. Godot Blaze adds the speed with the editor in the background, a shorter tool list, shorter replies, and clear errors when a game stops at a script error.
 
-## Installation
+## What it can do
 
-Requirements: **Godot 4.5 or newer** (4.5 to 4.8 are tested), the godot-mcp files from the latest release, and an MCP client such as Claude Code, Claude Desktop, Cursor, VS Code, or Antigravity. No Rust toolchain needed.
+| Area | Examples |
+| --- | --- |
+| Scenes and nodes | Create, open and save scenes; add, move, copy and remove nodes; set properties. Node edits can be undone with `Ctrl+Z` |
+| Scripts | Create, read, edit and check GDScript; find definitions and references |
+| Run and play | Start the game, press keys and buttons, take screenshots, read the live node tree |
+| Debug | Errors with file and line, breakpoints, variables, frame-by-frame stepping |
+| Project | Resources, shaders, import settings, input map, project settings, moving files without breaking references |
+| Export | Create export presets and export the game |
 
-### Let your AI assistant install it
+There are about 80 tools. The assistant sees the 20 everyday ones and two that find and run the rest, which keeps the list at 23 KB. Every tool is described in [docs/tools.md](docs/tools.md).
 
-The quickest way. Open your Godot project in the assistant and paste:
+## How fast it is
 
-```text
-Install the Godot MCP server (https://github.com/zeegzoog/godot-mcp) for this Godot project. Use the GitHub release, not a local clone of that repository.
+Median times per call, on an Apple M5 with Godot 4.8 and the editor **in the background**, which is where it is while you talk to an assistant:
 
-1. Detect the OS and CPU architecture (Windows, Linux, or macOS; x86_64 or arm64).
-2. Ask me for the full path to my Godot executable. Never guess it: Windows builds are portable, version-named files (e.g. Godot_v4.5-stable_win64.exe) stored wherever I put them. Run `<path> --version` to confirm it works; it must be Godot 4.5 or newer.
-3. Take the files from the latest release: `gh release view --repo zeegzoog/godot-mcp --json tagName,assets` lists them. Download the server archive for this platform and the addon archive, e.g.
-   gh release download <tag> --repo zeegzoog/godot-mcp --pattern "godot-mcp-<target-triple>.*"
-   gh release download <tag> --repo zeegzoog/godot-mcp --pattern "godot-mcp-addon.zip"
-   Extract the server to a permanent folder outside the project: %LOCALAPPDATA%\godot-mcp\ (Windows), ~/.local/share/godot-mcp/ (Linux), ~/Library/Application Support/godot-mcp/ (macOS).
-4. Copy addons/godot_mcp from the addon archive into <project>/addons/godot_mcp and enable it in project.godot:
-   [editor_plugins]
-   enabled=PackedStringArray("res://addons/godot_mcp/plugin.cfg")
-5. Register the server as "godot" in my MCP client config, with the binary from step 3 as the command and GODOT_PATH from step 2 in env. If the config is a project-scoped .mcp.json in a shared repository, do not commit real paths: write a .mcp.json.example with placeholders and add .mcp.json to .gitignore.
-6. Ask me to restart the MCP client and (re)open the project in the Godot editor, then call godot_get_version and report the result.
+| | Godot Blaze | zeegzoog 0.21.0 | satelliteoflove 4.4.0 | sunerpy 0.8.0 | godot-ai 4.6.2 |
+| --- | --- | --- | --- | --- | --- |
+| Read a node | **0.42 ms** | 100 ms | 100 ms | 100 ms | 200 ms |
+| Change a node | **0.30 ms** | 100 ms | 100 ms | 100 ms | 200 ms |
+| Server memory | 9 MB | **7 MB** | 106 MB | 59 MB | 239 MB |
+
+The first call after 30 quiet seconds is slower, up to about 100 ms. The method, the CPU cost and what was not measured are in [BENCHMARK.md](BENCHMARK.md).
+
+## Install
+
+You need:
+
+- **Godot 4.5 or newer**; C# projects are untested
+- **Rust 1.89 or newer**, from [rustup.rs](https://rustup.rs)
+- An MCP client, such as Claude Code, Claude Desktop, Cursor or VS Code
+
+### 1. Install the server
+
+```bash
+cargo install --locked --git https://github.com/lulusahululu/godot-blaze
 ```
 
-### Which files
+This puts `godot-blaze` in `~/.cargo/bin` (Windows: `%USERPROFILE%\.cargo\bin`). Check it with `godot-blaze --version`.
 
-A release holds one server archive per platform and one addon archive, for every supported Godot version: Godot 4.5, 4.6, 4.7 and 4.8 are tested with every release. The addon refuses an editor older than 4.5, and starts with a warning on one newer than 4.8.
+### 2. Connect it to your assistant
 
-Releases 0.5.1 to 0.15.0 were built once per Godot version, with file names ending in `-godot4.5`, `-godot4.6` or `-godot4.7`; those releases stay available. Releases 0.4.0 and older, and every release after 0.15.0, are one build for Godot 4.5 and newer.
+**Claude Code:** run this in your Godot project's folder, with the path of your own Godot program:
 
-To install by hand, download the files, put the addon into your project and register the server in your MCP client: the steps are in [docs/installation.md](docs/installation.md).
+```bash
+claude mcp add godot -e GODOT_PATH=/Applications/Godot.app/Contents/MacOS/Godot -- godot-blaze
+```
 
-## Documentation
-
-| Document | What is in it |
+| System | Typical `GODOT_PATH` |
 | --- | --- |
-| [Installation](docs/installation.md) | Install with an AI assistant or by hand; client configuration |
-| [Configuration](docs/configuration.md) | Environment variables, flags, the bridge port |
-| [Security](docs/security.md) | What the bridge and the tools allow and refuse |
-| [Tools](docs/tools.md) | Every tool, exporting, the feedback channel |
-| [Running game](docs/running-game.md) | Inspecting, holding and scripting a running game, the project adapter |
-| [Game checks](docs/game-checks.md) | Repeatable play-throughs with `godot_game_scenario` |
-| [Feature comparison](docs/feature-parity.md) | How this server compares with other Godot MCP servers |
+| macOS | `/Applications/Godot.app/Contents/MacOS/Godot` |
+| Windows | `C:\Godot\Godot_v4.8-stable_win64.exe` |
+| Linux | `/usr/local/bin/godot` |
+
+**Other clients:** see [docs/installation.md](docs/installation.md#other-clients).
+
+### 3. Add the addon to your project
+
+Start your assistant in the project's folder and ask:
+
+```text
+Install the Godot addon in this project with godot_update_addon, then open the editor with godot_launch_editor and call godot_get_project_info.
+```
+
+The addon is built into the server, so there is nothing else to download. It goes to `addons/godot_mcp` and is switched on for you. If the editor already has the project open, close it first.
+
+**It works** when the answer names your project. Now try: *"Run my game, take a screenshot and tell me about any errors."*
+
+### Update
+
+Run step 1 again with `--force`, restart your assistant, and ask it to run `godot_update_addon`.
+
+### Remove
+
+```bash
+claude mcp remove godot
+```
+
+```bash
+cargo uninstall godot-blaze
+```
+
+Then turn the plugin off in **Project → Project Settings → Plugins** and delete `addons/godot_mcp`.
+
+## If something does not work
+
+| Problem | What to do |
+| --- | --- |
+| `godot-blaze` is not found | Use its full path, such as `~/.cargo/bin/godot-blaze`, in step 2 |
+| The assistant cannot reach the editor | Open the project in Godot, and check that **Godot Blaze** is on in **Project Settings → Plugins**. Start the assistant in the project's folder |
+| A tool says the addon is older than the server | Ask the assistant to run `godot_update_addon` with `restart_editor: true` |
+| You want every tool listed | Set `GODOT_MCP_TOOLS=full` ([configuration](docs/configuration.md)) |
+| The idle editor uses too much CPU for 30 s after a call | Turn off `godot_mcp/fast_responses` in the project settings |
+
+## Safety
+
+The addon listens on your own computer only and asks for a secret token. An assistant can still change and delete project files and run your game, so keep the project in Git. See [docs/security.md](docs/security.md).
 
 ## How it works
 
-```
-AI client <-stdio JSON-RPC-> godot-mcp <-WebSocket :<bridge port>-> addons/godot_mcp (inside the Godot editor)
-                                 |
-                                 +-> Godot binary (headless fallback)
+```text
+AI client <-stdio-> godot-blaze <-local WebSocket-> addons/godot_mcp (inside the Godot editor)
+                        |
+                        +-> the Godot program, when no editor is open
 ```
 
-Tool calls run concurrently: several `godot_run_script` calls sent together each start their own headless Godot, and only the steps that rewrite shared project files (the uid repair, `godot --import`, exports) wait for each other within one project ([docs/tools.md](docs/tools.md#calls-at-the-same-time)).
+## Documentation
 
-Game tools reach a game through Godot's remote debugger: a managed process connects to this server on loopback, and the plugin relays editor Play.
+[Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Tools](docs/tools.md) · [Running game](docs/running-game.md) · [Game checks](docs/game-checks.md) · [Security](docs/security.md) · [Changelog](CHANGELOG.md)
+
+## Status
+
+Tested on macOS with Godot 4.8. The original project supports Godot 4.5 to 4.8 on Windows, Linux and macOS; Godot Blaze's changes have not been tested on the others yet.
 
 ## Contributing
 
-Set up, run the checks and open a pull request: [CONTRIBUTING.md](CONTRIBUTING.md). AI agents start with [AGENTS.md](AGENTS.md). Releases are described in [CONTRIBUTING.md](CONTRIBUTING.md#releases). To report a vulnerability, follow [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report a vulnerability. AI agents start with [AGENTS.md](AGENTS.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Copyright of the original work: Oleg Alexandrov.

@@ -1,0 +1,92 @@
+{
+ "server": "zeegzoog",
+ "project": "small",
+ "start_to_tools_ms": [
+  7,
+  6,
+  5,
+  5,
+  4
+ ],
+ "tools": 78,
+ "tools_bytes": 95813,
+ "ping": {
+  "n": 200,
+  "p50": 0.07,
+  "p95": 0.09,
+  "p99": 0.09,
+  "max": 0.09,
+  "bytes": 39,
+  "errors": 0
+ },
+ "editor_ready_s": 2.0,
+ "focused": {
+  "read_node": {
+   "n": 100,
+   "p50": 0.5,
+   "p95": 0.56,
+   "p99": 1.1,
+   "max": 1.1,
+   "bytes": 255,
+   "errors": 0
+  },
+  "set_node": {
+   "n": 100,
+   "p50": 8.16,
+   "p95": 10.94,
+   "p99": 11.96,
+   "max": 11.96,
+   "bytes": 193,
+   "errors": 0
+  },
+  "scene_tree": {
+   "n": 40,
+   "p50": 0.99,
+   "p95": 1.06,
+   "p99": 1.48,
+   "max": 1.48,
+   "bytes": 16361,
+   "errors": 0
+  },
+  "focus_ok": [
+   true,
+   true,
+   true
+  ]
+ },
+ "unfocused": {
+  "read_node": {
+   "n": 60,
+   "p50": 0.5,
+   "p95": 0.62,
+   "p99": 1.11,
+   "max": 1.11,
+   "bytes": 257,
+   "errors": 0
+  },
+  "set_node": {
+   "n": 60,
+   "p50": 8.31,
+   "p95": 11.35,
+   "p99": 11.46,
+   "max": 11.46,
+   "bytes": 192,
+   "errors": 0
+  },
+  "scene_tree": {
+   "n": 25,
+   "p50": 0.97,
+   "p95": 1.06,
+   "p99": 1.29,
+   "max": 1.29,
+   "bytes": 16361,
+   "errors": 0
+  },
+  "focus_ok": [
+   true,
+   true,
+   true
+  ]
+ },
+ "server_rss_mb": 7.1
+}

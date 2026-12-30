@@ -22,6 +22,8 @@ concurrency:
 
 jobs:
   readiness:
+    # Off unless the repository variable REPO_BOTS is on.
+    if: vars.REPO_BOTS == 'on'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

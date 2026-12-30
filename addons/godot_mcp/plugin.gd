@@ -22,42 +22,42 @@ func _enter_tree() -> void:
     var version: Dictionary = Engine.get_version_info()
     var major: int = version["major"]
     var minor: int = version["minor"]
-    # One godot-mcp build serves every Godot minor version from MIN_MINOR to TESTED_MINOR: what an
+    # One godot-blaze build serves every Godot minor version from MIN_MINOR to TESTED_MINOR: what an
     # older version lacks is called behind has_method(). An older editor may lack more than that,
     # and a newer one has not been tested.
     if major < MIN_MAJOR or (major == MIN_MAJOR and minor < MIN_MINOR):
-        printerr("[Godot MCP] This godot-mcp build needs Godot %d.%d or newer, but this is Godot %s. Update Godot. The bridge was not started." % [MIN_MAJOR, MIN_MINOR, version["string"]])
+        printerr("[Godot Blaze] This godot-blaze build needs Godot %d.%d or newer, but this is Godot %s. Update Godot. The bridge was not started." % [MIN_MAJOR, MIN_MINOR, version["string"]])
         return
     if major > MIN_MAJOR or minor > TESTED_MINOR:
-        push_warning("[Godot MCP] This godot-mcp build is tested with Godot %d.%d to %d.%d, but this is Godot %s. It should work; if something fails, update godot-mcp or report it." % [MIN_MAJOR, MIN_MINOR, MIN_MAJOR, TESTED_MINOR, version["string"]])
+        push_warning("[Godot Blaze] This godot-blaze build is tested with Godot %d.%d to %d.%d, but this is Godot %s. It should work; if something fails, update godot-blaze or report it." % [MIN_MAJOR, MIN_MINOR, MIN_MAJOR, TESTED_MINOR, version["string"]])
 
     # Registered before the bridge so that the addon stays out of exports even when the
     # bridge fails to start.
     var export_script: GDScript = load(EXPORT_PLUGIN_PATH)
     if export_script == null or not export_script.can_instantiate():
-        printerr("[Godot MCP] Failed to load ", EXPORT_PLUGIN_PATH, ". The addon will be included in exported games.")
+        printerr("[Godot Blaze] Failed to load ", EXPORT_PLUGIN_PATH, ". The addon will be included in exported games.")
     else:
         export_plugin = export_script.new()
         add_export_plugin(export_plugin)
 
     if OS.get_environment(NO_BRIDGE_ENV) == "1":
-        print("[Godot MCP] The bridge is switched off by %s." % NO_BRIDGE_ENV)
+        print("[Godot Blaze] The bridge is switched off by %s." % NO_BRIDGE_ENV)
         return
 
     # Loaded at runtime (not through its class_name) so that a script which fails to compile
     # reports a clear message instead of breaking this plugin as well.
     var bridge_script: GDScript = load(BRIDGE_SCRIPT_PATH)
     if bridge_script == null or not bridge_script.can_instantiate():
-        printerr("[Godot MCP] Failed to load ", BRIDGE_SCRIPT_PATH, ". Check the Output panel for script errors.")
+        printerr("[Godot Blaze] Failed to load ", BRIDGE_SCRIPT_PATH, ". Check the Output panel for script errors.")
         return
 
-    print("[Godot MCP] Initializing Godot MCP plugin...")
+    print("[Godot Blaze] Initializing Godot Blaze plugin...")
     bridge_node = bridge_script.new()
     bridge_node.name = "GodotMcpBridgeServer"
     bridge_node.set("undo_redo", get_undo_redo())
     add_child(bridge_node)
     _start_game_relay()
-    print("[Godot MCP] Plugin activated successfully")
+    print("[Godot Blaze] Plugin activated successfully")
 
 ## Called by the editor immediately before Play. Injects the runtime autoload, then the
 ## debugger relay removes it once the game has read override.cfg.
@@ -93,4 +93,4 @@ func _exit_tree() -> void:
         bridge_node.call("stop_server")
         bridge_node.queue_free()
         bridge_node = null
-        print("[Godot MCP] Plugin deactivated")
+        print("[Godot Blaze] Plugin deactivated")

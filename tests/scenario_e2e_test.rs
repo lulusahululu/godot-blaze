@@ -4,10 +4,10 @@
 //! GODOT_PATH=/path/to/godot cargo test --test scenario_e2e_test -- --ignored --test-threads=1 --nocapture
 //! ```
 
-use godot_mcp::bridge::BridgeClient;
-use godot_mcp::cli_runner::CliRunner;
-use godot_mcp::protocol::ToolResult;
-use godot_mcp::tools::ToolManager;
+use godot_blaze::bridge::BridgeClient;
+use godot_blaze::cli_runner::CliRunner;
+use godot_blaze::protocol::ToolResult;
+use godot_blaze::tools::ToolManager;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -30,8 +30,8 @@ fn text_of(result: &ToolResult) -> String {
         .content
         .iter()
         .filter_map(|item| match item {
-            godot_mcp::protocol::ToolContent::Text { text } => Some(text.as_str()),
-            godot_mcp::protocol::ToolContent::Image { .. } => None,
+            godot_blaze::protocol::ToolContent::Text { text } => Some(text.as_str()),
+            godot_blaze::protocol::ToolContent::Image { .. } => None,
         })
         .collect::<Vec<_>>()
         .join("\n")

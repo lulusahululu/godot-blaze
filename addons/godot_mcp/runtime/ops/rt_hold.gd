@@ -17,8 +17,8 @@ const DEFAULT_UNTIL_MAX := 600
 const MAX_UNTIL_MAX := 3600
 const DEFAULT_HOLD_TICKS := 2
 const MAX_HOLD_TICKS := 600
-const HOLD_ARGUMENT := "--godot-mcp-hold"
-const FIXED_FPS_ARGUMENT := "--godot-mcp-fixed-fps="
+const HOLD_ARGUMENT := "--godot-blaze-hold"
+const FIXED_FPS_ARGUMENT := "--godot-blaze-fixed-fps="
 
 ## One full debugger poll happens within this many consecutive line_poll() calls.
 const POLL_CALLS := 2048

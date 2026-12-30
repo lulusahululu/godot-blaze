@@ -594,7 +594,7 @@ async fn connect_client(port: u16, project: &Path) -> Result<Arc<ClientInner>> {
                 "rootUri": path_to_uri(project),
                 "rootPath": project.display().to_string(),
                 "capabilities": {"textDocument": {"completion": {"completionItem": {"snippetSupport": false}}}},
-                "clientInfo": {"name": "godot-mcp", "version": env!("CARGO_PKG_VERSION")},
+                "clientInfo": {"name": "godot-blaze", "version": env!("CARGO_PKG_VERSION")},
             }),
             Duration::from_secs(20),
         )

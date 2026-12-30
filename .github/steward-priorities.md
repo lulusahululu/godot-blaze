@@ -1,4 +1,4 @@
-# Priority Examples for godot-mcp
+# Priority Examples for godot-blaze
 
 The repo steward uses these examples together with its rubric when it sets an issue's priority. Choose the highest level that fits.
 

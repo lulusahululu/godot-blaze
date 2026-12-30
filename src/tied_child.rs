@@ -73,7 +73,7 @@ impl Tie {
 
     fn new() -> io::Result<Self> {
         let shell = Command::new("/bin/sh")
-            .args(["-c", Self::WAIT_THEN_KILL, "godot-mcp-tie"])
+            .args(["-c", Self::WAIT_THEN_KILL, "godot-blaze-tie"])
             // It runs nothing but built-in commands.
             .env_clear()
             .stdin(std::process::Stdio::piped())

@@ -1,4 +1,4 @@
-# Profile of the repo-steward skill (.agents/skills/repo-steward) for godot-mcp.
+# Profile of the repo-steward skill (.agents/skills/repo-steward) for godot-blaze.
 # Only the keys that differ from the skill's defaults are set; `profile.sh list` shows all.
 # The planning ecosystem and the paths readiness ignores are detected, not configured.
 
@@ -6,7 +6,7 @@ project:
   guides: AGENTS.md CONTRIBUTING.md SECURITY.md
 
 board:
-  title: godot-mcp issues and pull requests
+  title: godot-blaze issues and pull requests
   # The Godot versions an item affects, for example "4.5 4.6"; empty means all of them.
   # (The project field kept its name from the time of the release lines.)
   text_fields: Lines

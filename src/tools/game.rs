@@ -18,6 +18,7 @@ mod record;
 mod screenshot;
 mod script;
 mod session;
+mod shorten;
 
 use crate::bridge_protocol::UNKNOWN_COMMAND;
 use crate::error::McpError;
@@ -65,7 +66,7 @@ const DENY_METHODS: &[&str] = &[
 pub async fn call(tools: &ToolManager, name: &str, args: Value) -> ToolResult {
     match name {
         "godot_run_output" => output(tools, &args).await,
-        "godot_game_tree" => runtime(tools, &args, "game.tree").await,
+        "godot_game_tree" => tree(tools, &args).await,
         "godot_game_get" => runtime(tools, &args, "game.get").await,
         "godot_game_set" => runtime(tools, &args, "game.set").await,
         "godot_game_call" => game_call(tools, &args).await,
@@ -105,6 +106,22 @@ async fn runtime(tools: &ToolManager, args: &Value, method: &str) -> ToolResult 
         .await
     {
         Ok(value) => ToolResult::text(serde_json::to_string_pretty(&value).unwrap_or_default()),
+        Err(error) => runtime_error(&error),
+    }
+}
+
+/// The live nodes, written short: a big scene lists hundreds.
+async fn tree(tools: &ToolManager, args: &Value) -> ToolResult {
+    let mut params = params_without_run(args);
+    shorten::limit_tree(&mut params);
+    match tools
+        .runtime_call(str_arg(args, "run_id"), "game.tree", params)
+        .await
+    {
+        Ok(mut value) => {
+            shorten::tree(&mut value);
+            ToolResult::text(value.to_string())
+        }
         Err(error) => runtime_error(&error),
     }
 }
@@ -158,7 +175,7 @@ async fn output(tools: &ToolManager, args: &Value) -> ToolResult {
                 }
             }
             add_debugger_errors(tools, run_id, &mut value, level, groups).await;
-            return ToolResult::text(serde_json::to_string_pretty(&value).unwrap_or_default());
+            return ToolResult::text(value.to_string());
         }
         Err(error) => error,
     };
@@ -186,7 +203,7 @@ async fn output(tools: &ToolManager, args: &Value) -> ToolResult {
                 }
             }
             add_debugger_errors(tools, run_id, &mut value, level, groups).await;
-            ToolResult::text(serde_json::to_string_pretty(&value).unwrap_or_default())
+            ToolResult::text(value.to_string())
         }
         // Asking what a run printed when none runs and no editor is connected is not a failure
         // of the question (TL-11).
@@ -215,15 +232,24 @@ async fn output(tools: &ToolManager, args: &Value) -> ToolResult {
                 && let Some(kept) = editor_debugger_errors(tools, level, groups).await
                 && kept.get("session").and_then(Value::as_i64).unwrap_or(-1) >= 0
             {
+                // A call that a script error interrupted still blocks the game's own log.
+                let running = kept.get("running").and_then(Value::as_bool) == Some(true);
+                let message = if running {
+                    format!(
+                        "The game did not list its printed lines ({runtime_failure}). debugger_errors is what it sent to the editor's debugger (Debugger > Errors)."
+                    )
+                } else {
+                    "The editor's game is not running. debugger_errors is what its last game sent to the editor's debugger (Debugger > Errors); its printed lines are gone.".to_string()
+                };
                 return ToolResult::text(
-                    serde_json::to_string_pretty(&json!({
+                    json!({
                         "run_id": "editor",
-                        "running": false,
+                        "running": running,
                         "lines": [],
                         "debugger_errors": kept,
-                        "message": "The editor's game is not running. debugger_errors is what its last game sent to the editor's debugger (Debugger > Errors); its printed lines are gone.",
-                    }))
-                    .unwrap_or_default(),
+                        "message": message,
+                    })
+                    .to_string(),
                 );
             }
             runtime_error(&runtime_failure)
@@ -251,7 +277,9 @@ async fn add_debugger_errors(
     if let Some(id) = answered
         && let Ok(Some(run)) = tools.games.select(Some(&id))
     {
-        value["debugger_errors"] = run.debugger_errors(level, groups);
+        let mut kept = run.debugger_errors(level, groups);
+        shorten::debugger_errors(&mut kept, level);
+        value["debugger_errors"] = kept;
         return;
     }
     if !matches!(run_id, None | Some("editor")) {
@@ -270,7 +298,10 @@ async fn editor_debugger_errors(tools: &ToolManager, level: &str, groups: bool) 
         .send_command("game_errors", json!({"level": level, "groups": groups}))
         .await
     {
-        Ok(kept) => Some(kept),
+        Ok(mut kept) => {
+            shorten::debugger_errors(&mut kept, level);
+            Some(kept)
+        }
         Err(McpError::BridgeUnavailable(_)) => None,
         Err(error) if error.to_string().contains(UNKNOWN_COMMAND) => Some(json!({
             "unavailable": "The editor's addon is older than this server and does not keep what the game sends to the editor's debugger (Debugger > Errors). Update it with godot_update_addon (restart_editor: true), then run the game again.",
@@ -343,6 +374,16 @@ fn runtime_error(error: &McpError) -> ToolResult {
                     "See where it stopped with godot_debug_state (stack and variables)",
                     "Let it go on with godot_debug_control (action resume), then call again",
                     "Or stop the run with godot_stop_project",
+                ],
+            )
+        }
+        McpError::Process(detail) if detail.contains("stopped in the editor's debugger") => {
+            ToolResult::error(
+                error.to_string(),
+                &[
+                    "Read godot_run_output (level error) for the error and its stack, fix it, then godot_stop_project and godot_run_project",
+                    "A person can let the game go on with Continue (F12) in the editor's debugger",
+                    "godot_run_project mode \"process\" goes on after script errors, as an exported game does",
                 ],
             )
         }

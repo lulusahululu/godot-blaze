@@ -333,7 +333,7 @@ async fn create_temporary(
         .map_or(0, |elapsed| elapsed.as_nanos());
     for attempt in 0..16u32 {
         let suffix = format!("{:x}{:x}{attempt:x}", std::process::id(), nanos);
-        let path = target.with_file_name(format!(".{name}.{suffix}.godot-mcp-edit.tmp"));
+        let path = target.with_file_name(format!(".{name}.{suffix}.godot-blaze-edit.tmp"));
         match tokio::fs::OpenOptions::new()
             .write(true)
             .create_new(true)

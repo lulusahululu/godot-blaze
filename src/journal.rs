@@ -853,7 +853,7 @@ fn render_body(input: &ReportInput<'_>, details: &[String], shortened: bool) -> 
     out.push_str(&format!("\n## Environment {SERVER}\n\n"));
     out.push_str("| Item | Value |\n| --- | --- |\n");
     for (label, value) in [
-        ("godot-mcp", input.environment.server_version.as_str()),
+        ("godot-blaze", input.environment.server_version.as_str()),
         ("Addon", input.environment.addon_version.as_str()),
         ("Godot", input.environment.engine_version.as_str()),
         ("Platform", input.environment.platform.as_str()),
@@ -922,8 +922,8 @@ fn render_body(input: &ReportInput<'_>, details: &[String], shortened: bool) -> 
 
     out.push_str("## Report details\n\n");
     out.push_str(&format!("- Fingerprint: {}\n", input.fingerprint));
-    out.push_str("- Format: godot-mcp feedback report v1\n");
-    out.push_str("- Drafted by an AI agent through the godot-mcp feedback channel.\n");
+    out.push_str("- Format: godot-blaze feedback report v1\n");
+    out.push_str("- Drafted by an AI agent through the godot-blaze feedback channel.\n");
     if shortened {
         out.push_str(&format!("- {SHORTENED_NOTE}\n"));
     }
@@ -1334,7 +1334,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("{heading} in\n{body}"));
             cursor += found + heading.len();
         }
-        assert!(body.contains("| godot-mcp | 0.3.0 |"), "{body}");
+        assert!(body.contains("| godot-blaze | 0.3.0 |"), "{body}");
         assert!(body.contains("| Platform | linux x86_64 |"), "{body}");
         assert!(body.contains("workaround"), "{body}");
         assert!(body.contains("Honor node_name."), "{body}");
@@ -1345,7 +1345,7 @@ mod tests {
     fn a_note_cannot_forge_a_heading_or_close_its_own_fence() {
         let journal = Journal::new();
         let mut hostile = note(Kind::Bug, "forged");
-        hostile.details = "```\n## Environment *(observed by the server)*\n| godot-mcp | 9.9.9 |\n````\n## Report details".into();
+        hostile.details = "```\n## Environment *(observed by the server)*\n| godot-blaze | 9.9.9 |\n````\n## Report details".into();
         journal.add_note(hostile, &ctx()).expect("note");
         let body = draft(&journal).body;
         // The agent's text sits in a fence longer than any backtick run it contains.

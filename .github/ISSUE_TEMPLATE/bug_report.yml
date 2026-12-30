@@ -1,16 +1,16 @@
 name: Bug report
-description: Something in godot-mcp does not work as documented or as it did before.
+description: Something in godot-blaze does not work as documented or as it did before.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
         Thanks for taking the time to report a problem. An AI assistant triages new issues on behalf of the maintainers and says so in its replies; a maintainer can always step in.
-        **Security vulnerabilities:** do not report them here. Follow [SECURITY.md](https://github.com/zeegzoog/godot-mcp/blob/master/SECURITY.md) to report them privately.
+        **Security vulnerabilities:** do not report them here. Follow [SECURITY.md](https://github.com/lulusahululu/godot-blaze/blob/master/SECURITY.md) to report them privately.
   - type: input
     id: version
     attributes:
-      label: godot-mcp version
+      label: godot-blaze version
       description: The `version=` line of `addons/godot_mcp/plugin.cfg` in your project.
       placeholder: 0.15.0
     validations:

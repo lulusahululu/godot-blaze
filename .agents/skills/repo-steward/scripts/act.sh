@@ -174,7 +174,7 @@ lock_checksums_verified() {
 			sum=${line#checksum = \"}
 			sum=${sum%\"}
 			[ -n "$name" ] && [ -n "$version" ] || return 1
-			answer=$(curl -fsS --max-time 20 -A "godot-mcp-steward (repository maintenance)" \
+			answer=$(curl -fsS --max-time 20 -A "godot-blaze-steward (repository maintenance)" \
 				"https://crates.io/api/v1/crates/$name/$version" 2>/dev/null | grep -o '"checksum":"[0-9a-f]*"' | head -1) || return 1
 			[ "$answer" = "\"checksum\":\"$sum\"" ] || return 1
 			;;

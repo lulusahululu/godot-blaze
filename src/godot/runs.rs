@@ -29,7 +29,7 @@ use uuid::Uuid;
 /// The requests a game stopped in the debugger still answers: the debugger's loop hands them to the
 /// runtime, and they need no frame to pass. The others would wait there and act later, when the
 /// game goes on.
-const ANSWERED_WHILE_STOPPED: [&str; 6] = [
+pub(crate) const ANSWERED_WHILE_STOPPED: [&str; 6] = [
     "game.tree",
     "game.get",
     "game.set",
@@ -397,8 +397,8 @@ impl GameHub {
             command.arg("--fixed-fps").arg(rate.to_string());
             command
                 .arg("--")
-                .arg(format!("--godot-mcp-fixed-fps={rate}"))
-                .arg("--godot-mcp-hold");
+                .arg(format!("--godot-blaze-fixed-fps={rate}"))
+                .arg("--godot-blaze-hold");
         } else if !user_args.is_empty() {
             // Everything after this separator is a game argument. A value that starts with `-`
             // cannot become a Godot engine option.

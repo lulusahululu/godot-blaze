@@ -200,30 +200,122 @@ fn script_timeout(error: McpError) -> McpError {
     }
 }
 
+/// How long a stop in the editor's debugger lasts before a call is told about it: a person may be
+/// stepping, and a stop that ends at once is not worth an error.
+const STOP_GRACE: Duration = Duration::from_secs(1);
+
+/// How often a call that waits for the editor's game looks whether the debugger stopped it.
+const STOP_CHECK: Duration = Duration::from_millis(500);
+
+/// The editor's newest game: its debugger session, whether its runtime reported, and whether the
+/// editor's debugger holds it.
+struct EditorGame {
+    session: i64,
+    hello: Option<Value>,
+    stopped: bool,
+}
+
+async fn editor_game(tools: &ToolManager) -> Result<Option<EditorGame>, McpError> {
+    let status = tools.bridge.send_command("game_status", json!({})).await?;
+    // The relay orders active sessions newest first. Do not fall back to an
+    // older game while a newer game is still starting.
+    let Some(newest) = status
+        .get("sessions")
+        .and_then(Value::as_array)
+        .and_then(|sessions| sessions.first())
+    else {
+        return Ok(None);
+    };
+    let Some(session) = newest
+        .get("session")
+        .and_then(Value::as_i64)
+        .filter(|id| *id >= 0)
+    else {
+        return Ok(None);
+    };
+    Ok(Some(EditorGame {
+        session,
+        hello: newest
+            .get("hello")
+            .and_then(Value::as_str)
+            .filter(|hello| !hello.is_empty())
+            .map(|hello| crate::godot::json_text::parse::<Value>(hello).unwrap_or(Value::Null)),
+        stopped: newest.get("breaked").and_then(Value::as_bool) == Some(true),
+    }))
+}
+
+/// How long the editor's debugger has held the game, as far as the looks at it tell.
+#[derive(Default)]
+struct StopWatch(Option<tokio::time::Instant>);
+
+impl StopWatch {
+    /// Whether the game has now been stopped for `STOP_GRACE`.
+    fn stays(&mut self, stopped: bool) -> bool {
+        if !stopped {
+            self.0 = None;
+            return false;
+        }
+        let since = *self.0.get_or_insert_with(tokio::time::Instant::now);
+        since.elapsed() >= STOP_GRACE
+    }
+}
+
+/// Where the editor's debugger holds the game, as far as the editor knows. The relay is not told
+/// why a game stopped, so this names the newest error the game sent to the debugger.
+async fn editor_stop(tools: &ToolManager) -> String {
+    let newest = tools
+        .bridge
+        .send_command("game_errors", json!({"level": "error", "groups": true}))
+        .await
+        .ok()
+        // Past its page the list has no newest entry.
+        .filter(|errors| errors.get("omitted_groups").is_none())
+        .and_then(|errors| errors.get("groups")?.as_array()?.last().cloned());
+    let place = match newest {
+        Some(error) => {
+            let text = |key: &str| error.get(key).and_then(Value::as_str).unwrap_or("");
+            format!(
+                "The newest error it reported: {} ({}:{})",
+                text("text"),
+                text("file"),
+                error.get("line").and_then(Value::as_i64).unwrap_or(0)
+            )
+        }
+        None => "It reported no error, so a breakpoint or a pause stopped it".to_string(),
+    };
+    format!(
+        "the game is stopped in the editor's debugger, and nothing that needs a frame is answered until it goes on. {place}"
+    )
+}
+
 /// The debugger session can connect before the runtime registers its capture. Never
-/// send input or a mutating request until hello confirms that the destination is ready.
-async fn ready_editor_session(tools: &ToolManager) -> Result<i64, McpError> {
+/// send input or a mutating request until hello confirms that the destination is ready, nor one
+/// that needs a frame while the debugger holds the game: it would wait there, block every request
+/// after it, and act when the game goes on.
+async fn ready_editor_session(tools: &ToolManager, method: &str) -> Result<i64, McpError> {
+    let needs_no_frame = crate::godot::ANSWERED_WHILE_STOPPED.contains(&method);
+    let mut watch = StopWatch::default();
     let wait = async {
         loop {
-            let status = tools.bridge.send_command("game_status", json!({})).await?;
-            // The relay orders active sessions newest first. Do not fall back to an
-            // older game while a newer game is still starting.
-            if let Some(session) = status
-                .get("sessions")
-                .and_then(Value::as_array)
-                .and_then(|sessions| sessions.first())
-                && let Some(hello) = session
-                    .get("hello")
-                    .and_then(Value::as_str)
-                    .filter(|hello| !hello.is_empty())
-                && let Some(id) = session
-                    .get("session")
-                    .and_then(Value::as_i64)
-                    .filter(|id| *id >= 0)
-            {
-                let hello = crate::godot::json_text::parse::<Value>(hello).unwrap_or(Value::Null);
-                check_runtime_hello(&hello).map_err(McpError::Process)?;
-                return Ok(id);
+            let game = editor_game(tools).await?;
+            if let Some(game) = &game {
+                if let Some(hello) = &game.hello {
+                    check_runtime_hello(hello).map_err(McpError::Process)?;
+                    if needs_no_frame || !game.stopped {
+                        return Ok(game.session);
+                    }
+                }
+                // A script error in the first scene's _ready comes before the hello. The runtime
+                // is registered by then, so it answers what needs no frame.
+                if watch.stays(game.stopped) {
+                    if needs_no_frame {
+                        return Ok(game.session);
+                    }
+                    return Err(McpError::Process(format!(
+                        "'{method}' was not sent to the game: {}",
+                        editor_stop(tools).await
+                    )));
+                }
             }
             let state = tools
                 .bridge
@@ -236,7 +328,7 @@ async fn ready_editor_session(tools: &ToolManager) -> Result<i64, McpError> {
         }
     };
     tokio::time::timeout(Duration::from_secs(20), wait).await.map_err(|_| {
-        McpError::Process("timed out waiting for the editor game's runtime hello; check the game for startup errors and ensure the matching Godot MCP addon is enabled".into())
+        McpError::Process("timed out waiting for the editor game's runtime hello; check the game for startup errors and ensure the matching Godot Blaze addon is enabled".into())
     })?
 }
 
@@ -246,9 +338,9 @@ async fn editor_runtime(
     params: Value,
     wait: Duration,
 ) -> Result<Value, McpError> {
-    let session = ready_editor_session(tools).await?;
+    let session = ready_editor_session(tools, method).await?;
     let id = NEXT_EDITOR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let reply = tools.bridge.expect_game_reply(session, id);
+    let mut reply = tools.bridge.expect_game_reply(session, id);
     let payload = serde_json::to_string(&json!({"id": id, "method": method, "params": params}))?;
     tools
         .bridge
@@ -257,17 +349,34 @@ async fn editor_runtime(
             json!({"command": "mcp:request", "data": [payload], "session": session}),
         )
         .await?;
-    let mut parsed = match tokio::time::timeout(wait, reply).await {
-        Ok(Ok(parsed)) => parsed,
-        Ok(Err(_)) => {
-            return Err(McpError::Process(
-                "the editor bridge closed while waiting for the game".to_string(),
-            ));
-        }
-        Err(_) => {
+    let deadline = tokio::time::Instant::now() + wait;
+    let mut watch = StopWatch::default();
+    let mut parsed = loop {
+        let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if left.is_zero() {
             return Err(McpError::Process(
                 "timed out waiting for the editor's running game".to_string(),
             ));
+        }
+        match tokio::time::timeout(left.min(STOP_CHECK), &mut reply).await {
+            Ok(Ok(parsed)) => break parsed,
+            Ok(Err(_)) => {
+                return Err(McpError::Process(
+                    "the editor bridge closed while waiting for the game".to_string(),
+                ));
+            }
+            Err(_) => {}
+        }
+        // A look that fails says nothing about the game, whose answer may still come.
+        let stopped = match editor_game(tools).await {
+            Ok(Some(game)) => game.session == session && game.stopped,
+            _ => false,
+        };
+        if watch.stays(stopped) {
+            return Err(McpError::Process(format!(
+                "'{method}' was sent and has no answer: {}",
+                editor_stop(tools).await
+            )));
         }
     };
     if let Some(err) = parsed.get("error") {

@@ -1,0 +1,92 @@
+{
+ "server": "satelliteoflove",
+ "project": "big",
+ "start_to_tools_ms": [
+  94,
+  104,
+  99,
+  122,
+  117
+ ],
+ "tools": 21,
+ "tools_bytes": 73192,
+ "ping": {
+  "n": 200,
+  "p50": 0.07,
+  "p95": 0.1,
+  "p99": 0.19,
+  "max": 1.61,
+  "bytes": 39,
+  "errors": 0
+ },
+ "editor_ready_s": 3.1,
+ "focused": {
+  "read_node": {
+   "n": 30,
+   "p50": 6.94,
+   "p95": 7.72,
+   "p99": 8.07,
+   "max": 8.07,
+   "bytes": 1407,
+   "errors": 0
+  },
+  "set_node": {
+   "n": 30,
+   "p50": 8.55,
+   "p95": 9.94,
+   "p99": 15.87,
+   "max": 15.87,
+   "bytes": 106,
+   "errors": 0
+  },
+  "scene_tree": {
+   "n": 10,
+   "p50": 32.73,
+   "p95": 62.33,
+   "p99": 62.33,
+   "max": 62.33,
+   "bytes": 1296783,
+   "errors": 0
+  },
+  "focus_ok": [
+   true,
+   true,
+   true
+  ]
+ },
+ "unfocused": {
+  "read_node": {
+   "n": 30,
+   "p50": 99.99,
+   "p95": 100.74,
+   "p99": 101.45,
+   "max": 101.45,
+   "bytes": 1409,
+   "errors": 0
+  },
+  "set_node": {
+   "n": 30,
+   "p50": 99.8,
+   "p95": 101.34,
+   "p99": 101.85,
+   "max": 101.85,
+   "bytes": 106,
+   "errors": 0
+  },
+  "scene_tree": {
+   "n": 10,
+   "p50": 99.45,
+   "p95": 102.51,
+   "p99": 102.51,
+   "max": 102.51,
+   "bytes": 1296783,
+   "errors": 0
+  },
+  "focus_ok": [
+   true,
+   true,
+   true
+  ]
+ },
+ "server_rss_mb": 115.1
+}

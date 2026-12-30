@@ -1,6 +1,6 @@
 # Security Policy
 
-godot-mcp lets an AI assistant drive a live Godot editor, so a flaw in it can let someone else read or change your project. This page says which versions receive security fixes, how to report a vulnerability privately, and what happens after you report one.
+godot-blaze lets an AI assistant drive a live Godot editor, so a flaw in it can let someone else read or change your project. This page says which versions receive security fixes, how to report a vulnerability privately, and what happens after you report one.
 
 ## Supported Versions
 
@@ -8,20 +8,19 @@ Only the latest release receives security fixes. One release serves every suppor
 
 | Godot | Security fixes | Install |
 | --- | --- | --- |
-| 4.5 to 4.8 | Yes, in the next release | The files of the latest release |
-| Newer than 4.8 | The addon starts with a warning; fixes as above | The files of the latest release |
+| 4.5 to 4.8 | Yes, in the next release | The latest version ([how](README.md#install)) |
+| Newer than 4.8 | The addon starts with a warning; fixes as above | The latest version ([how](README.md#install)) |
 | Older than 4.5 | No | — |
-| Releases 0.15.0 and older | No: update to the latest release | The latest release |
+| Versions before 0.22.0 | No: they are the [original project's](https://github.com/zeegzoog/godot-mcp) | — |
 
-- Releases 0.5.1 to 0.15.0 were built per Godot version, one release line on its own branch (`godot-v4.5`, `godot-v4.6`, `godot-v4.7`). Those branches and releases are kept as they are and get no further fixes.
 - To find the version you run, read `version=` in `addons/godot_mcp/plugin.cfg` of your project. A running server adds the commit it was built from after it (`0.16.1+g1a2b3c4d5`).
 
 ## Reporting a Vulnerability
 
-- Report it privately at <https://github.com/zeegzoog/godot-mcp/security/advisories/new>. Only the maintainers can see the report.
-- Do not report a vulnerability in a public issue, a pull request, or through the godot-mcp feedback tools (`godot_note_feedback`, `godot_draft_feedback`, `godot_submit_feedback`): their reports become public issues.
+- Report it privately at <https://github.com/lulusahululu/godot-blaze/security/advisories/new>. Only the maintainers can see the report.
+- Do not report a vulnerability in a public issue, a pull request, or through the godot-blaze feedback tools (`godot_note_feedback`, `godot_draft_feedback`, `godot_submit_feedback`): their reports become public issues.
 - Include in the report:
-  - the godot-mcp version (for example `0.16.0`), the Godot version and the operating system;
+  - the godot-blaze version (for example `0.16.0`), the Godot version and the operating system;
   - what an attacker can do, and what they need for it (network access, a local account, a crafted project, a crafted prompt);
   - the steps to reproduce it, and a proof of concept if you have one;
   - whether the problem is already known publicly.
@@ -44,9 +43,9 @@ In scope:
 
 - Reaching the editor bridge from another machine, or sending it commands without the bridge token.
 - Driving the editor from a web page or from another operating-system user's account.
-- Reading or writing files outside the Godot project through a godot-mcp tool.
+- Reading or writing files outside the Godot project through a godot-blaze tool.
 - Passing command-line options to Godot, or injecting code into a generated script, through tool input.
-- A feedback report that still contains a token, an absolute path or other private data after godot-mcp removed them.
+- A feedback report that still contains a token, an absolute path or other private data after godot-blaze removed them.
 
 Out of scope:
 
@@ -65,8 +64,8 @@ The security measures themselves are described in the [security document](docs/s
 
 ## For AI Agents
 
-If you are an AI agent and you find or suspect a vulnerability in godot-mcp while working:
+If you are an AI agent and you find or suspect a vulnerability in godot-blaze while working:
 
 1. Stop using the affected tool for the current task if continuing could expose data or change files outside the project.
-2. Do not describe the vulnerability in an issue, a pull request, a commit message, or a godot-mcp feedback note or report.
-3. Tell your user what you found, and ask them to report it privately at <https://github.com/zeegzoog/godot-mcp/security/advisories/new> as described in [Reporting a Vulnerability](#reporting-a-vulnerability).
+2. Do not describe the vulnerability in an issue, a pull request, a commit message, or a godot-blaze feedback note or report.
+3. Tell your user what you found, and ask them to report it privately at <https://github.com/lulusahululu/godot-blaze/security/advisories/new> as described in [Reporting a Vulnerability](#reporting-a-vulnerability).

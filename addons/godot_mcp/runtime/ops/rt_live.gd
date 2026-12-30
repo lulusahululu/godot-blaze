@@ -613,7 +613,7 @@ static func names_a_target(info: Dictionary) -> bool:
 ## The runtime's own node and what is under it answer the server: writing to it or calling it
 ## could stop it answering or make it send a forged reply.
 static func _refused_own(node: Node) -> Dictionary:
-    return R.err(R.DENIED, "'%s' is the godot-mcp runtime, which answers these tools; it cannot be changed or called. Pass a node of the game." % String(node.name))
+    return R.err(R.DENIED, "'%s' is the godot-blaze runtime, which answers these tools; it cannot be changed or called. Pass a node of the game." % String(node.name))
 
 
 ## JSON values converted to the types a method declares: `{args}`, or an error naming the argument

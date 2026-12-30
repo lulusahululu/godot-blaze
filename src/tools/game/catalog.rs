@@ -8,14 +8,14 @@ pub fn catalog() -> Vec<Tool> {
     vec![
         tool(
             "godot_run_output",
-            "Reads logs, warnings and errors (with stack traces) from a managed process run or the editor's running game. lines, error_count and warning_count are what the game's logger saw after the MCP runtime started (prints, push_warning, push_error, engine errors). debugger_errors is the complete list the editor's Debugger > Errors tab counts, kept for the whole run: engine WARNING/ERROR lines, script errors and the GDScript analyzer's warnings (UNUSED_VARIABLE and the like, sent at script load and never printed), with level, text, file, line, stack, and identical ones grouped with count; error_count and warning_count there count every one. The editor keeps its last game's list after that game ends.",
-            json!({"run_id": s("Optional run id. Default: newest process run, else the editor game."), "since": ir("Return entries with seq >= since. With since above 0, debugger_errors has its counts only, not its groups.", 0, None), "level": {"type": "string", "enum": ["all", "warning", "error"], "description": "all (default), warning (with errors) or error. Filters lines and the debugger_errors groups."}}),
+            "Reads logs, warnings and errors (with stack traces) from a managed process run or the editor's running game. lines, error_count and warning_count are what the game's logger saw after the MCP runtime started (prints, push_warning, push_error, engine errors). debugger_errors is the complete list the editor's Debugger > Errors tab counts, kept for the whole run: engine WARNING/ERROR lines, script errors and the GDScript analyzer's warnings (never printed), with level, text, file, line, stack, and identical ones grouped with count; error_count and warning_count there count every one. Level all only counts the analyzer's (analyzer_warnings). The editor keeps its last game's list after that game ends.",
+            json!({"run_id": s("Optional run id. Default: newest process run, else the editor game."), "since": ir("Return entries with seq >= since. With since above 0, debugger_errors has its counts only, not its groups.", 0, None), "level": {"type": "string", "enum": ["all", "warning", "error"], "description": "all (default), warning (with errors) or error."}}),
             &[],
         ).read_only(),
         tool(
             "godot_game_tree",
-            "Lists live nodes in the running game (path, class, position, visible text).",
-            json!({"run_id": s(""), "root": s("Default: current scene. \"/root\" includes autoloads."), "depth": ir("Levels below root. Default 32.", 0, None), "max_nodes": ir("Default 150.", 1, Some(400)), "name": s("Part of the node name, any case."), "class": s("Engine class, such as Button; classes that extend it count."), "group": s("Group name."), "text": s("Part of the visible text, any case.")}),
+            "Lists live nodes in the running game (path, class, script, position, visible text). visible only when false.",
+            json!({"run_id": s(""), "root": s("Default: current scene. \"/root\" includes autoloads."), "depth": ir("Levels below root. Default 32.", 0, None), "max_nodes": ir("Default 60, 150 with a filter.", 1, Some(400)), "name": s("Part of the node name, any case."), "class": s("Engine class, such as Button; classes that extend it count."), "group": s("Group name."), "text": s("Part of the visible text, any case.")}),
             &[],
         ).read_only(),
         tool(
@@ -32,7 +32,7 @@ pub fn catalog() -> Vec<Tool> {
         ).destructive_idempotent(),
         tool(
             "godot_game_call",
-            "Calls one method on a live node. The method must be listed in permit; refused if it can quit, evaluate code, call a method by name (call, callv, call_group, propagate_call, rpc, emit_signal, notification), set a property by name (set, set_deferred, set_indexed and their thread-safe and thread-group variants) or free or replace a node (free, queue_free, replace_by, create_instance); the godot-mcp runtime node is never called. JSON strings become StringName or NodePath where the method takes one. A wrong number of arguments and a script error in the method are errors; errors lists what it logged. If the node leaves the tree (scene change), the answer has left_tree true.",
+            "Calls one method on a live node. The method must be listed in permit; refused if it can quit, evaluate code, call a method by name (call, callv, call_group, propagate_call, rpc, emit_signal, notification), set a property by name (set, set_deferred, set_indexed and their thread-safe and thread-group variants) or free or replace a node (free, queue_free, replace_by, create_instance); the godot-blaze runtime node is never called. JSON strings become StringName or NodePath where the method takes one. A wrong number of arguments and a script error in the method are errors; errors lists what it logged. If the node leaves the tree (scene change), the answer has left_tree true.",
             json!({"run_id": s(""), "path": s("Default: the current scene's root."), "method": s("Method name."), "args": {"type": "array", "description": "Arguments in order."}, "permit": {"type": "array", "items": {"type": "string"}, "description": "Methods this call is allowed to invoke. Must include method."}}),
             &["method", "permit"],
         ).destructive(),

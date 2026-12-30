@@ -49,6 +49,7 @@ impl McpServer {
     pub fn new(config: &Config) -> Self {
         // The catalog is built on first use, so the feedback mode must be known before it.
         ToolManager::configure_catalog(config.feedback);
+        ToolManager::configure_tool_set(config.tools);
         let godot_bin = config.resolve_godot_path();
         info!("Using Godot binary at: {}", godot_bin.display());
         info!("Editor bridge: {}", config.bridge_port_origin());
@@ -85,7 +86,7 @@ impl McpServer {
         let mut reader = BufReader::new(tokio::io::stdin());
         let mut buffer = Vec::new();
 
-        info!("Godot MCP server listening on stdio");
+        info!("Godot Blaze server listening on stdio");
 
         loop {
             buffer.clear();
@@ -119,7 +120,7 @@ impl McpServer {
         drop(out_tx);
         let _ = writer.await;
 
-        info!("Godot MCP server stdio session closed");
+        info!("Godot Blaze server stdio session closed");
         Ok(())
     }
 
@@ -144,7 +145,7 @@ impl McpServer {
                     "protocolVersion": version,
                     "capabilities": { "tools": { "listChanged": false } },
                     "serverInfo": {
-                        "name": "godot-mcp",
+                        "name": "godot-blaze",
                         "version": crate::version::build_version()
                     }
                 });
@@ -155,7 +156,7 @@ impl McpServer {
             }
             "ping" => JsonRpcResponse::success(id, json!({})),
             "tools/list" => {
-                JsonRpcResponse::success(id, json!({ "tools": ToolManager::list_tools() }))
+                JsonRpcResponse::success(id, json!({ "tools": ToolManager::listed_tools() }))
             }
             _ => {
                 JsonRpcResponse::error(id, METHOD_NOT_FOUND, format!("Method '{method}' not found"))

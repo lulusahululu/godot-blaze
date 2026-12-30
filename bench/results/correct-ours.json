@@ -1,0 +1,45 @@
+{
+ "server": "ours",
+ "project": "small",
+ "tools": 22,
+ "tools_bytes": 22909,
+ "editor_ready_s": 2.7,
+ "correctness": {
+  "set and save": {
+   "claimed_ok": true,
+   "save_ok": true,
+   "on_disk": true,
+   "verdict": "correct",
+   "reply": "[{\"text\": \"{\\n  \\\"applied\\\": {\\n    \\\"position\\\": \\\"Vector2(41, 42)\\\"\\n  },\\n  \\\"node_path\\\": \\\"G0/N7\\\",\\n  \\\"updated\\\": true\\n}\", \"type\": \"text\"}]"
+  },
+  "wrong type": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "[{\"text\": \"Error: No properties were changed. position: expected Vector2 but got String (\\\"banana\\\")\\n\\nActionable recovery suggestions:\\n- Send a value of the type the message names; godot_get_node_properties shows the values a node of that class has now\\n\", "
+  },
+  "unknown property": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "[{\"text\": \"Error: No properties were changed. Unknown property 'no_such_property' on Node2D\\n\\nActionable recovery suggestions:\\n- Read the property names with godot_get_node_properties\\n\", \"type\": \"text\"}]"
+  },
+  "unknown node": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "{\"error\": {\"code\": \"NOT_FOUND\", \"message\": \"Node not found at path: G0/Nope\"}}"
+  },
+  "sub-resource property": {
+   "claimed_ok": true,
+   "save_ok": true,
+   "on_disk": true,
+   "verdict": "correct",
+   "reply": "[{\"text\": \"{\\n  \\\"applied\\\": {\\n    \\\"texture:width\\\": \\\"77\\\"\\n  },\\n  \\\"node_path\\\": \\\"Pic\\\",\\n  \\\"updated\\\": true\\n}\", \"type\": \"text\"}]"
+  }
+ },
+ "server_rss_mb": 6.8
+}

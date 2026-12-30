@@ -28,6 +28,7 @@ const ENVIRONMENT_BUDGET: Duration = Duration::from_secs(5);
 pub(super) const NOTE: &str = "godot_note_feedback";
 pub(super) const DRAFT: &str = "godot_draft_feedback";
 pub(super) const SUBMIT: &str = "godot_submit_feedback";
+pub(super) const TOOLS: [&str; 3] = [NOTE, DRAFT, SUBMIT];
 
 pub(super) fn is_feedback_tool(name: &str) -> bool {
     matches!(name, NOTE | DRAFT | SUBMIT)
@@ -69,7 +70,7 @@ pub(super) fn catalog(mode: FeedbackMode) -> Vec<Tool> {
     if mode.enabled() {
         tools.push(tool(
             NOTE,
-            "Records one note for the godot-mcp maintainers about godot-mcp itself (tool, message, schema, addon, README), not your mistakes or the user's project. English, one problem per note. Kept in memory; nothing is sent. godot_draft_feedback builds the report.",
+            "Records one note for the godot-blaze maintainers about godot-blaze itself (tool, message, schema, addon, README), not your mistakes or the user's project. English, one problem per note. Kept in memory; nothing is sent. godot_draft_feedback builds the report.",
             json!({
                 "kind": {
                     "type": "string",
@@ -160,7 +161,7 @@ pub fn instructions(mode: FeedbackMode) -> Option<String> {
         "offer: copy it, open the link, or discard it. The report can only be handed over as text."
     };
     Some(format!(
-        "godot-mcp feedback channel. While you work, if godot-mcp itself blocks or misleads you \
+        "godot-blaze feedback channel. While you work, if godot-blaze itself blocks or misleads you \
          (a tool fails for a reason its message does not explain, a needed capability has no tool, \
          a description or schema is wrong), record it with godot_note_feedback: English, what you \
          tried, what came back, what you expected, one problem per note. Do not note your own \

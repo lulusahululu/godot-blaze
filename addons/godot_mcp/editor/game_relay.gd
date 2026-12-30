@@ -109,7 +109,7 @@ func _script_debugger(session_id: int) -> Node:
 func _watch_debugger(session_id: int) -> void:
     var debugger: Node = _script_debugger(session_id)
     if debugger == null or not debugger.has_signal("debug_data"):
-        push_warning("Godot MCP: the editor's debugger has no debug_data signal; godot_run_output cannot list the game's Debugger > Errors entries.")
+        push_warning("Godot Blaze: the editor's debugger has no debug_data signal; godot_run_output cannot list the game's Debugger > Errors entries.")
         return
     var handler: Callable = _on_debug_data.bind(session_id)
     if not debugger.is_connected("debug_data", handler):

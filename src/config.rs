@@ -10,7 +10,7 @@ pub const LEGACY_DEBUG_PORT: u16 = 9333;
 
 #[derive(Parser, Debug, Clone)]
 #[command(
-    name = "godot-mcp",
+    name = "godot-blaze",
     about = "High-performance Model Context Protocol (MCP) server for the Godot Game Engine",
     version
 )]
@@ -33,9 +33,14 @@ pub struct Config {
     #[arg(skip = LEGACY_DEBUG_PORT)]
     pub debug_port: u16,
 
-    /// Agent feedback channel: `off`, `draft` (notes and drafts only) or `full` (adds
-    /// submission after the human's approval)
-    #[arg(long = "feedback", env = "GODOT_MCP_FEEDBACK", default_value = "full", value_parser = parse_feedback_mode)]
+    /// Tools in `tools/list`: `core` (the everyday ones, and two that find and run the others)
+    /// or `full` (every tool)
+    #[arg(long = "tools", env = "GODOT_MCP_TOOLS", default_value = "core", value_parser = parse_tool_set)]
+    pub tools: ToolSet,
+
+    /// Agent feedback channel to the original project's maintainers: `off`, `draft` (notes and
+    /// drafts only) or `full` (adds submission after the human's approval)
+    #[arg(long = "feedback", env = "GODOT_MCP_FEEDBACK", default_value = "off", value_parser = parse_feedback_mode)]
     pub feedback: FeedbackMode,
 
     /// Path of the GitHub command-line client used to submit feedback reports; `gh` on `PATH`
@@ -59,6 +64,16 @@ pub struct Config {
     /// leave it empty.
     #[arg(skip)]
     bridge_port_origin: String,
+}
+
+/// How many tools a client is shown at the start of a session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ToolSet {
+    /// The everyday tools, and two that find and run the others.
+    #[default]
+    Core,
+    /// Every tool.
+    Full,
 }
 
 /// How much of the agent feedback channel the human allows.
@@ -106,9 +121,20 @@ impl FeedbackMode {
 /// An empty value means "not set" and an unknown one is reported and read as drafting only: a
 /// setting that is wrong must never keep the server from starting, and a typo of a restriction
 /// (`drafts`, `of`) must never switch submission on.
+fn parse_tool_set(raw: &str) -> Result<ToolSet, Infallible> {
+    Ok(match raw.trim().to_ascii_lowercase().as_str() {
+        "" | "core" => ToolSet::Core,
+        "full" => ToolSet::Full,
+        _ => {
+            warn!("Ignoring GODOT_MCP_TOOLS={raw:?}: use core or full. Using core.");
+            ToolSet::Core
+        }
+    })
+}
+
 fn parse_feedback_mode(raw: &str) -> Result<FeedbackMode, Infallible> {
     if raw.trim().is_empty() {
-        return Ok(FeedbackMode::default());
+        return Ok(FeedbackMode::Off);
     }
     Ok(FeedbackMode::parse(raw).unwrap_or_else(|| {
         warn!(
@@ -180,7 +206,8 @@ fn parse_port(raw: &str) -> Result<PortSetting, Infallible> {
 /// Every variable the server sets is inherited by the processes it starts (Godot, `gh`), so no
 /// settings file may set `DYLD_INSERT_LIBRARIES`, `LD_PRELOAD`, `PATH` or the like. All of
 /// them may come from the user's own settings file ([`user_settings_path`]).
-pub const DOTENV_KEYS: [&str; 9] = [
+pub const DOTENV_KEYS: [&str; 10] = [
+    "GODOT_MCP_TOOLS",
     "GODOT_PATH",
     "GODOT_CONSOLE_PATH",
     "GODOT_MCP_GODOT_PATHS",
@@ -203,7 +230,7 @@ pub const PROJECT_DOTENV_KEYS: [&str; 3] = [
     "GODOT_MCP_LSP_PORT",
 ];
 
-/// The user's own settings file: `godot-mcp/.env` in the user's configuration folder
+/// The user's own settings file: `godot-blaze/.env` in the user's configuration folder
 /// (`%APPDATA%` on Windows, `~/Library/Application Support` on macOS, `$XDG_CONFIG_HOME` or
 /// `~/.config` elsewhere).
 pub fn user_settings_path() -> Option<PathBuf> {
@@ -225,7 +252,7 @@ pub fn user_settings_path() -> Option<PathBuf> {
                     .map(|home| PathBuf::from(home).join(".config"))
             })
     }?;
-    Some(config_dir.join("godot-mcp").join(".env"))
+    Some(config_dir.join("godot-blaze").join(".env"))
 }
 
 /// Splits the entries of a settings file into the ones to apply and the names of the keys that
@@ -301,7 +328,7 @@ fn load_dotenv_file(path: &Path, allowed: &[&str]) -> Vec<String> {
 fn load_dotenv() {
     let user_file = user_settings_path();
     let user_file_name = user_file.as_ref().map_or_else(
-        || "the godot-mcp/.env file in your user configuration folder".to_string(),
+        || "the godot-blaze/.env file in your user configuration folder".to_string(),
         |path| path.display().to_string(),
     );
     if let Some(path) = &user_file {
@@ -549,7 +576,7 @@ impl Config {
 mod tests {
     use super::{
         Config, DOTENV_KEYS, FeedbackMode, LEGACY_DEBUG_PORT, PROJECT_DOTENV_KEYS, PortOrigin,
-        describe_bridge_port, select_dotenv_entries,
+        ToolSet, describe_bridge_port, select_dotenv_entries,
     };
     use clap::parser::ValueSource;
     use clap::{CommandFactory, FromArgMatches, Parser};
@@ -663,8 +690,17 @@ mod tests {
     }
 
     #[test]
-    fn the_feedback_mode_defaults_to_full_and_accepts_any_case() {
-        assert_eq!(parse(&[]).feedback, FeedbackMode::Full);
+    fn the_tool_set_defaults_to_core_and_accepts_any_case() {
+        for text in ["", "core", " Core ", "bogus"] {
+            assert_eq!(parse(&["--tools", text]).tools, ToolSet::Core, "{text:?}");
+        }
+        assert_eq!(parse(&[]).tools, ToolSet::Core);
+        assert_eq!(parse(&["--tools", "FULL"]).tools, ToolSet::Full);
+    }
+
+    #[test]
+    fn the_feedback_mode_defaults_to_off_and_accepts_any_case() {
+        assert_eq!(parse(&[]).feedback, FeedbackMode::Off);
         for (text, mode) in [
             ("off", FeedbackMode::Off),
             ("OFF", FeedbackMode::Off),
@@ -677,7 +713,7 @@ mod tests {
 
     #[test]
     fn an_empty_feedback_mode_is_the_default_and_an_unknown_one_never_widens_the_channel() {
-        assert_eq!(parse(&["--feedback", ""]).feedback, FeedbackMode::Full);
+        assert_eq!(parse(&["--feedback", ""]).feedback, FeedbackMode::Off);
         // A typo of a restriction must not switch submission on.
         for typo in ["bogus", "drafts", "of", "fulll", "0", "no"] {
             assert_eq!(
@@ -738,7 +774,7 @@ mod tests {
         );
 
         let matches = Config::command()
-            .try_get_matches_from(["godot-mcp", "--debug-port", "19444"])
+            .try_get_matches_from(["godot-blaze", "--debug-port", "19444"])
             .expect("args");
         assert_eq!(
             matches.value_source("debug_port"),
@@ -747,7 +783,7 @@ mod tests {
     }
 
     fn resolved(args: &[&str], cwd: Option<&Path>) -> Config {
-        let mut full = vec!["godot-mcp"];
+        let mut full = vec!["godot-blaze"];
         full.extend_from_slice(args);
         let matches = Config::command()
             .try_get_matches_from(full)
@@ -804,7 +840,7 @@ mod tests {
     }
 
     fn parse(args: &[&str]) -> Config {
-        let mut full = vec!["godot-mcp"];
+        let mut full = vec!["godot-blaze"];
         full.extend_from_slice(args);
         Config::try_parse_from(full).expect("valid arguments")
     }
@@ -814,7 +850,7 @@ mod tests {
         // Silently substituting another installed Godot could run a different version than the
         // one the user chose; the tools report the missing file instead.
         let missing = std::env::temp_dir()
-            .join("godot-mcp-test")
+            .join("godot-blaze-test")
             .join("no-such-godot");
         let config = parse(&["--godot-path", missing.to_str().expect("utf-8 path")]);
         assert_eq!(config.resolve_godot_path(), missing);
@@ -834,15 +870,17 @@ mod tests {
 
     #[test]
     fn the_unused_mcp_url_setting_is_gone() {
-        assert!(Config::try_parse_from(["godot-mcp", "--mcp-url", "http://localhost:1"]).is_err());
-        assert!(Config::try_parse_from(["godot-mcp", "--debug-port", "9333"]).is_ok());
+        assert!(
+            Config::try_parse_from(["godot-blaze", "--mcp-url", "http://localhost:1"]).is_err()
+        );
+        assert!(Config::try_parse_from(["godot-blaze", "--debug-port", "9333"]).is_ok());
     }
 
     #[test]
     fn a_port_on_the_command_line_must_be_one() {
         for wrong in ["0", "65536", "abc"] {
             let matches = Config::command()
-                .try_get_matches_from(["godot-mcp", "--debug-port", wrong])
+                .try_get_matches_from(["godot-blaze", "--debug-port", wrong])
                 .expect("read as text first");
             let config = Config::from_arg_matches(&matches).expect("config");
             let error = config

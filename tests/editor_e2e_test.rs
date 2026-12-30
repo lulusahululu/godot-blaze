@@ -11,8 +11,8 @@
 
 mod common;
 
-use godot_mcp::bridge::{BridgeClient, token_path};
-use godot_mcp::error::McpError;
+use godot_blaze::bridge::{BridgeClient, token_path};
+use godot_blaze::error::McpError;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -402,7 +402,7 @@ async fn the_bridge_lists_its_commands_and_refuses_parameters_it_does_not_have()
         .expect("version");
     assert_eq!(
         version["protocol"],
-        godot_mcp::bridge_protocol::BRIDGE_PROTOCOL,
+        godot_blaze::bridge_protocol::BRIDGE_PROTOCOL,
         "{version}"
     );
     let open_scene: Vec<&str> = version["commands"]["open_scene"]
@@ -935,8 +935,8 @@ async fn editor_errors_carry_a_code_for_each_kind_of_failure() {
     }
 
     // The tool result gives the code in structuredContent and keeps its text.
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
     let (godot, _) = godot_binaries();
     let tools = Arc::new(
@@ -1434,8 +1434,8 @@ async fn play_with_runtime_disabled_does_not_write_override() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn a_game_tool_called_right_after_editor_play_waits_for_the_runtime() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     // Editor Play opens a game window. A Linux machine without a display (the CI runner) makes
@@ -1717,8 +1717,8 @@ func on_ready() -> void:
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn attach_script_with_a_scene_path_opens_that_scene_in_the_editor() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let editor = start_editor(false).await;
@@ -2123,13 +2123,13 @@ async fn project_settings_take_a_value_text_and_remove_like_the_file_fallback() 
     assert!(!written.contains("rendering_method.mobile"), "{written}");
 }
 
-fn tool_text(result: &godot_mcp::protocol::ToolResult) -> String {
+fn tool_text(result: &godot_blaze::protocol::ToolResult) -> String {
     result
         .content
         .iter()
         .filter_map(|item| match item {
-            godot_mcp::protocol::ToolContent::Text { text } => Some(text.as_str()),
-            godot_mcp::protocol::ToolContent::Image { .. } => None,
+            godot_blaze::protocol::ToolContent::Text { text } => Some(text.as_str()),
+            godot_blaze::protocol::ToolContent::Image { .. } => None,
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -2140,8 +2140,8 @@ fn tool_text(result: &godot_mcp::protocol::ToolResult) -> String {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn editor_play_can_wait_step_and_compare_a_baseline() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     if cfg!(target_os = "linux")
@@ -2274,8 +2274,8 @@ async fn editor_play_can_wait_step_and_compare_a_baseline() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn editor_play_can_be_held_and_stepped_but_is_not_exact() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     if cfg!(target_os = "linux")
@@ -2318,7 +2318,7 @@ async fn editor_play_can_be_held_and_stepped_but_is_not_exact() {
     let second = Arc::clone(&tools)
         .call_tool("godot_game_snapshot", json!({}))
         .await;
-    let frame_of = |result: &godot_mcp::protocol::ToolResult| {
+    let frame_of = |result: &godot_blaze::protocol::ToolResult| {
         serde_json::from_str::<Value>(&tool_text(result)).expect("snapshot json")["frame"].clone()
     };
     assert_eq!(frame_of(&first), frame_of(&second), "the held game ran");
@@ -2966,8 +2966,8 @@ async fn same_named_scripts_in_different_folders_edit_through_their_own_tabs() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn an_open_script_tab_follows_the_file_or_says_it_does_not() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let first = "extends Node\n\nfunc answer() -> int:\n\treturn 1\n";
@@ -3264,8 +3264,8 @@ func on_ready() -> void:
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn a_new_script_in_the_named_editor_project_is_picked_up_by_the_editor() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let editor = start_editor(false).await;
@@ -3302,8 +3302,8 @@ async fn a_new_script_in_the_named_editor_project_is_picked_up_by_the_editor() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn a_new_script_cannot_take_a_name_that_is_in_use() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let player = "extends Node\nclass_name SimPlayer\n\nfunc _ready() -> void:\n\tpass\n";
@@ -3369,9 +3369,9 @@ async fn a_new_script_cannot_take_a_name_that_is_in_use() {
 async fn validate_a_script_using_a_class_created_just_before(
     editor: &Editor,
     lsp_port: u16,
-) -> godot_mcp::protocol::ToolResult {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+) -> godot_blaze::protocol::ToolResult {
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let (godot, _) = godot_binaries();
@@ -3995,8 +3995,8 @@ const DELETE_PROBE_HOOK: &str = r#"        "__test_delete_probe":
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn files_are_deleted_through_the_editor_with_companions_and_tabs() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let simple_scene = "[gd_scene format=3]\n\n[node name=\"Root\" type=\"Node2D\"]\n";
@@ -4277,7 +4277,7 @@ async fn the_editor_refuses_the_destination_names_the_server_refuses() {
             .await
             .expect("move_files_check");
         let refused = check["refused"].as_array().expect("refused list");
-        let server = godot_mcp::paths::move_name_problem(from, to);
+        let server = godot_blaze::paths::move_name_problem(from, to);
         assert_eq!(
             !refused.is_empty(),
             server.is_some(),
@@ -4348,7 +4348,7 @@ async fn the_editor_refuses_the_new_file_names_the_server_refuses() {
     for (command, key, extension, extra) in creating {
         for case in cases {
             let path = format!("{case}.{extension}");
-            let server = godot_mcp::paths::resolve_new_file(&editor.project, &path);
+            let server = godot_blaze::paths::resolve_new_file(&editor.project, &path);
             let mut params = extra.clone();
             params[key] = json!(path);
             let answer = editor.bridge.send_command(command, params).await;
@@ -4391,8 +4391,8 @@ async fn the_editor_refuses_the_new_file_names_the_server_refuses() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn files_and_folders_are_moved_through_the_editor_with_references_and_tabs() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let simple_scene = "[gd_scene format=3]\n\n[node name=\"Root\" type=\"Node2D\"]\n";
@@ -4588,8 +4588,8 @@ async fn files_and_folders_are_moved_through_the_editor_with_references_and_tabs
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn moves_and_deletes_respect_the_shader_editor_and_stay_in_the_project() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let include = "float wave(float x) {
@@ -4779,8 +4779,8 @@ const SHADER_TABS_HOOK: &str = r#"        "__shader_tabs":
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn deleting_an_open_shader_closes_its_tab() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
 
     let gone = "shader_type canvas_item;
 
@@ -5555,7 +5555,7 @@ async fn the_editor_reports_the_build_of_the_addon_it_loaded() {
         .expect("project info");
     assert_eq!(
         info["addon_build"],
-        godot_mcp::addon::server_build(),
+        godot_blaze::addon::server_build(),
         "{info}"
     );
 }
@@ -5671,8 +5671,8 @@ async fn add_node_instances_a_saved_scene_the_way_the_editor_does() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn editor_play_answers_the_project_adapter() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     if cfg!(target_os = "linux")
@@ -5761,8 +5761,8 @@ fn group_with<'a>(errors: &'a Value, needle: &str) -> Option<&'a Value> {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn editor_play_output_lists_what_the_debugger_errors_tab_counts() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     if cfg!(target_os = "linux")
@@ -5813,6 +5813,20 @@ async fn editor_play_output_lists_what_the_debugger_errors_tab_counts() {
     assert_eq!(repeated["count"], 3, "{body}");
     assert_eq!(errors["running"], true, "{body}");
 
+    // Without a level the analyzer's warnings are counted, so that they do not bury the rest.
+    let output = Arc::clone(&tools)
+        .call_tool("godot_run_output", json!({}))
+        .await;
+    let body: Value = serde_json::from_str(&tool_text(&output)).expect("output json");
+    let errors = &body["debugger_errors"];
+    assert!(group_with(errors, "UNUSED_VARIABLE").is_none(), "{body}");
+    assert!(
+        errors["analyzer_warnings"]["by_code"]["UNUSED_VARIABLE"].as_u64() >= Some(1),
+        "{body}"
+    );
+    assert!(group_with(errors, "mcp-early-warning").is_some(), "{body}");
+    assert!(group_with(errors, "mcp_missing_0").is_some(), "{body}");
+
     let stopped = Arc::clone(&tools)
         .call_tool("godot_stop_project", json!({}))
         .await;
@@ -5820,7 +5834,7 @@ async fn editor_play_output_lists_what_the_debugger_errors_tab_counts() {
     let deadline = std::time::Instant::now() + Duration::from_secs(10);
     let kept = loop {
         let after = Arc::clone(&tools)
-            .call_tool("godot_run_output", json!({}))
+            .call_tool("godot_run_output", json!({"level": "warning"}))
             .await;
         let after: Value = serde_json::from_str(&tool_text(&after)).unwrap_or(Value::Null);
         if after["running"] == false || std::time::Instant::now() > deadline {
@@ -5833,6 +5847,138 @@ async fn editor_play_output_lists_what_the_debugger_errors_tab_counts() {
         "{kept}"
     );
     assert_eq!(kept["debugger_errors"]["running"], false, "{kept}");
+}
+
+const STOPPING_SCRIPT: &str = "extends Node2D\n\nvar values: Array[int] = [1]\n\nfunc _unhandled_input(event: InputEvent) -> void:\n\tif event is InputEventKey and event.is_pressed():\n\t\tprint(values[6])\n";
+
+const STOPPING_SCENE: &str = r#"[gd_scene format=3]
+
+[ext_resource type="Script" path="res://stopping.gd" id="1"]
+
+[node name="Stopping" type="Node2D"]
+script = ExtResource("1")
+"#;
+
+const BROKEN_START_SCRIPT: &str = "extends Node2D\n\nvar values: Array[int] = [1]\n\nfunc _ready() -> void:\n\tprint(values[6])\n";
+
+const BROKEN_START_SCENE: &str = r#"[gd_scene format=3]
+
+[ext_resource type="Script" path="res://broken_start.gd" id="1"]
+
+[node name="BrokenStart" type="Node2D"]
+script = ExtResource("1")
+"#;
+
+/// Editor Play stops the game in the editor's debugger at a script error. No frame passes there, so
+/// a call that waits for one would never be answered and would block every call after it: such a
+/// call is refused with the reason, and what needs no frame is still answered.
+#[tokio::test]
+#[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
+async fn editor_play_stopped_at_a_script_error_says_so_and_still_answers() {
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
+    use std::sync::Arc;
+
+    if cfg!(target_os = "linux")
+        && std::env::var_os("DISPLAY").is_none()
+        && std::env::var_os("WAYLAND_DISPLAY").is_none()
+    {
+        eprintln!("skipped: editor Play needs a display");
+        return;
+    }
+
+    let editor = start_editor_with(
+        None,
+        "",
+        &[
+            ("stopping.gd", STOPPING_SCRIPT),
+            ("stopping.tscn", STOPPING_SCENE),
+            ("broken_start.gd", BROKEN_START_SCRIPT),
+            ("broken_start.tscn", BROKEN_START_SCENE),
+        ],
+        "",
+    )
+    .await;
+    let (godot, _) = godot_binaries();
+    let tools = Arc::new(
+        ToolManager::new(BridgeClient::new(editor.port), CliRunner::new(godot))
+            .with_working_dir(editor.project.clone()),
+    );
+    let call = |name: &'static str, args: Value| {
+        let tools = Arc::clone(&tools);
+        async move {
+            let begun = std::time::Instant::now();
+            let result = tools.call_tool(name, args).await;
+            (result.is_error, tool_text(&result), begun.elapsed())
+        }
+    };
+    let quick = Duration::from_secs(8);
+
+    let (failed, text, _) =
+        call("godot_run_project", json!({"scene": "res://stopping.tscn"})).await;
+    assert!(!failed, "{text}");
+    let (failed, text, _) = call("godot_game_wait", json!({"frames": 3})).await;
+    assert!(!failed, "{text}");
+
+    // The error happens while this call waits for its frames: it is the one left unanswered.
+    let (failed, text, took) = call(
+        "godot_game_input",
+        json!({"steps": [{"type": "key", "key": "A"}, {"type": "wait", "frames": 5}]}),
+    )
+    .await;
+    assert!(failed, "{text}");
+    assert!(text.contains("stopped in the editor's debugger"), "{text}");
+    assert!(text.contains("stopping.gd:7"), "{text}");
+    assert!(took < quick, "{took:?}: {text}");
+
+    let (failed, text, took) = call("godot_game_screenshot", json!({})).await;
+    assert!(failed, "{text}");
+    assert!(text.contains("was not sent to the game"), "{text}");
+    assert!(text.contains("stopping.gd:7"), "{text}");
+    assert!(text.contains("godot_stop_project"), "{text}");
+    assert!(took < quick, "{took:?}: {text}");
+
+    let (failed, text, took) = call("godot_run_output", json!({"level": "error"})).await;
+    assert!(!failed, "{text}");
+    assert!(text.contains("stopping.gd"), "{text}");
+    assert!(!text.contains("is not running"), "{text}");
+    assert!(took < quick, "{took:?}: {text}");
+    let (failed, text, _) = call("godot_stop_project", json!({})).await;
+    assert!(!failed, "{text}");
+    editor_play_ended(&editor).await;
+
+    // An error in the main scene's _ready comes before the runtime has said hello.
+    let (failed, text, _) = call(
+        "godot_run_project",
+        json!({"scene": "res://broken_start.tscn"}),
+    )
+    .await;
+    assert!(!failed, "{text}");
+    let (failed, text, took) = call("godot_game_screenshot", json!({})).await;
+    assert!(failed, "{text}");
+    assert!(text.contains("stopped in the editor's debugger"), "{text}");
+    assert!(text.contains("broken_start.gd:6"), "{text}");
+    assert!(took < Duration::from_secs(15), "{took:?}: {text}");
+
+    // A refused call is not left behind in the game: what needs no frame is answered.
+    let (failed, text, took) = call("godot_game_tree", json!({})).await;
+    assert!(!failed, "{text}");
+    assert!(text.contains("broken_start.gd"), "{text}");
+    assert!(took < quick, "{took:?}: {text}");
+    let (failed, text, _) = call("godot_stop_project", json!({})).await;
+    assert!(!failed, "{text}");
+}
+
+async fn editor_play_ended(editor: &Editor) {
+    let client = BridgeClient::new(editor.port);
+    for _ in 0..100 {
+        let state = client.send_command("get_run_status", json!({})).await;
+        if state.is_ok_and(|state| state["running"] == false) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("the editor's game did not stop");
 }
 
 const GLOW_SHADER: &str = "shader_type spatial;\n\nuniform float glow_amount = 0.5;\n";
@@ -6237,8 +6383,8 @@ async fn resource_count_and_the_entries_it_adds_are_set_in_one_call() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn a_class_written_behind_the_editors_back_is_registered_before_validation() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let lsp_port = common::free_port();
@@ -6285,8 +6431,8 @@ const PLACE_SCRIPT: &str = "extends SceneTree\n\nfunc _initialize() -> void:\n\t
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn run_script_keeps_uids_and_the_editor_follows_the_saved_files() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let hook = format!("{UID_PROBE_HOOK}{UNDO_HOOK}");
@@ -6407,8 +6553,8 @@ const REWRITE_SHADER_SCRIPT: &str = "extends SceneTree\n\nfunc _initialize() -> 
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn run_script_has_the_editor_reload_a_shader_and_a_script_it_rewrote() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let editor = start_editor_with(
@@ -6489,6 +6635,94 @@ async fn run_script_has_the_editor_reload_a_shader_and_a_script_it_rewrote() {
     );
 }
 
+/// Drives the addon's frame pacer with a fake clock and a fake sleep value.
+const FRAME_PACER_CHECK: &str = r#"extends SceneTree
+
+const FramePacer: GDScript = preload("res://frame_pacer.gd")
+
+var sleep: int = 100000
+
+func expect(what: String, wanted: int) -> void:
+    if sleep != wanted:
+        print("MISMATCH ", what, ": ", sleep, " != ", wanted)
+
+func _init() -> void:
+    var pacer: RefCounted = FramePacer.new()
+    pacer.read_sleep = func() -> int: return sleep
+    pacer.write_sleep = func(usec: int) -> void: sleep = usec
+    pacer.update(0)
+    expect("no command yet", 100000)
+    pacer.note_command(1000)
+    expect("burst", 500)
+    pacer.update(1250)
+    expect("burst lasts", 500)
+    pacer.update(1251)
+    expect("warm", 10000)
+    # The window gains focus: the editor writes its own, quicker value.
+    sleep = 6900
+    pacer.update(1300)
+    expect("warm never slows a focused editor", 6900)
+    pacer.note_command(1400)
+    expect("burst while focused", 500)
+    # It loses focus again in the middle of a burst.
+    sleep = 100000
+    pacer.update(1410)
+    expect("burst is applied again", 500)
+    pacer.update(31400)
+    expect("still warm", 10000)
+    pacer.update(31401)
+    expect("given back", 100000)
+    pacer.update(40000)
+    expect("left alone", 100000)
+    pacer.note_command(50000)
+    pacer.release()
+    expect("released at once", 100000)
+    pacer.note_command(60000)
+    sleep = 6900
+    pacer.release()
+    expect("a value of the editor is not overwritten", 6900)
+    sleep = 100000
+    pacer.enabled = false
+    pacer.note_command(70000)
+    expect("switched off", 100000)
+    print("DONE")
+    quit()
+"#;
+
+/// The editor sleeps less while commands arrive and gets its own value back afterwards, also when
+/// its window gains or loses focus in between.
+#[tokio::test]
+#[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
+async fn the_frame_pacer_shortens_the_editors_sleep_and_gives_it_back() {
+    let (godot, _) = godot_binaries();
+    let dir = tempfile::tempdir().expect("project dir");
+    std::fs::write(dir.path().join("project.godot"), "config_version=5\n").expect("project.godot");
+    std::fs::copy(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("addons/godot_mcp/core/frame_pacer.gd"),
+        dir.path().join("frame_pacer.gd"),
+    )
+    .expect("copy frame_pacer.gd");
+    std::fs::write(dir.path().join("check.gd"), FRAME_PACER_CHECK).expect("check.gd");
+    let output = timeout(
+        Duration::from_secs(120),
+        Command::new(&godot)
+            .args(["--headless", "--path"])
+            .arg(dir.path())
+            .args(["--script", "res://check.gd"])
+            .stdin(Stdio::null())
+            .output(),
+    )
+    .await
+    .expect("Godot finishes")
+    .expect("Godot starts");
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        text.contains("DONE") && !text.contains("MISMATCH"),
+        "{text}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
 /// Runs `tests/bridge-port-vectors.json` through the addon's formula and prints the canonical
 /// path and port of its own project.
 const BRIDGE_PORT_CHECK: &str = r#"extends SceneTree
@@ -6564,11 +6798,11 @@ async fn the_addon_derives_the_same_bridge_port_as_the_server() {
             .to_string()
     };
     assert_eq!(line("FAILURES="), "0", "{text}");
-    let canonical = godot_mcp::bridge_port::canonical_project_path(&project);
+    let canonical = godot_blaze::bridge_port::canonical_project_path(&project);
     assert_eq!(line("PROJECT="), canonical, "{text}");
     assert_eq!(
         line("PORT="),
-        godot_mcp::bridge_port::port_for(&canonical).to_string(),
+        godot_blaze::bridge_port::port_for(&canonical).to_string(),
         "{text}"
     );
 }
@@ -6639,14 +6873,14 @@ async fn the_addon_classifies_script_references_like_the_server() {
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn an_editor_without_a_port_setting_is_found_on_the_derived_port() {
     use clap::Parser;
-    use godot_mcp::config::Config;
+    use godot_blaze::config::Config;
 
     let (godot, console) = godot_binaries();
     // The folder's name decides the port, and another program may hold that one.
     let dir = (0..20)
         .map(|_| tempfile::tempdir().expect("project dir"))
         .find(|dir| {
-            let port = godot_mcp::bridge_port::derived_port(dir.path());
+            let port = godot_blaze::bridge_port::derived_port(dir.path());
             std::net::TcpListener::bind(("127.0.0.1", port)).is_ok()
         })
         .expect("a folder whose derived port is free");
@@ -6678,10 +6912,10 @@ async fn an_editor_without_a_port_setting_is_found_on_the_derived_port() {
     assert!(imported.success(), "godot --import failed");
 
     // The server side: no --debug-port, no GODOT_DEBUG_PORT, started inside the project.
-    let mut config = Config::try_parse_from(["godot-mcp", "--debug-port", ""]).expect("config");
+    let mut config = Config::try_parse_from(["godot-blaze", "--debug-port", ""]).expect("config");
     config.resolve_bridge_port(Some(&project.join("addons")), None);
     let port = config.debug_port;
-    assert_eq!(port, godot_mcp::bridge_port::derived_port(project));
+    assert_eq!(port, godot_blaze::bridge_port::derived_port(project));
     assert!(
         config
             .bridge_port_origin()
@@ -6721,7 +6955,7 @@ async fn an_editor_without_a_port_setting_is_found_on_the_derived_port() {
     // only ours when this editor said it took the legacy port.
     let mut ports = vec![port];
     if text.contains("Also listening on the legacy port") {
-        ports.push(godot_mcp::config::LEGACY_DEBUG_PORT);
+        ports.push(godot_blaze::config::LEGACY_DEBUG_PORT);
     }
     for port in ports {
         if let Some(path) = token_path(port) {
@@ -6731,18 +6965,18 @@ async fn an_editor_without_a_port_setting_is_found_on_the_derived_port() {
 }
 
 /// A tool manager that talks to `editor` and runs in its project.
-fn tools_for(editor: &Editor) -> std::sync::Arc<godot_mcp::tools::ToolManager> {
+fn tools_for(editor: &Editor) -> std::sync::Arc<godot_blaze::tools::ToolManager> {
     let (godot, _) = godot_binaries();
     std::sync::Arc::new(
-        godot_mcp::tools::ToolManager::new(
+        godot_blaze::tools::ToolManager::new(
             BridgeClient::new(editor.port),
-            godot_mcp::cli_runner::CliRunner::new(godot),
+            godot_blaze::cli_runner::CliRunner::new(godot),
         )
         .with_working_dir(editor.project.clone()),
     )
 }
 
-fn result_text(result: &godot_mcp::protocol::ToolResult) -> String {
+fn result_text(result: &godot_blaze::protocol::ToolResult) -> String {
     format!("{:?}", result.content)
 }
 
@@ -7290,8 +7524,8 @@ async fn shader_commands_keep_the_shader_editor_in_step() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ executable"]
 async fn validate_shader_compiles_the_file_with_godot() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let (godot, _) = godot_binaries();
@@ -7369,8 +7603,8 @@ async fn validate_shader_compiles_the_file_with_godot() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ editor executable"]
 async fn import_params_are_set_and_reimported_through_the_editor() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let icon = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect width=\"16\" height=\"16\" fill=\"#3a3\"/></svg>\n";
@@ -7434,8 +7668,8 @@ async fn import_params_are_set_and_reimported_through_the_editor() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ editor executable"]
 async fn a_pattern_changes_import_params_of_many_files_through_the_editor() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let icon = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect width=\"16\" height=\"16\" fill=\"#3a3\"/></svg>\n";
@@ -7485,8 +7719,8 @@ async fn a_pattern_changes_import_params_of_many_files_through_the_editor() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ editor executable"]
 async fn an_image_is_imported_as_a_texture_3d_through_the_editor() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let strip = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"16\"><rect width=\"64\" height=\"16\" fill=\"#3a3\"/></svg>\n";
@@ -7539,8 +7773,8 @@ async fn an_image_is_imported_as_a_texture_3d_through_the_editor() {
 #[tokio::test]
 #[ignore = "needs GODOT_PATH pointing at a Godot 4.5+ editor executable"]
 async fn an_older_addon_is_named_and_shaders_fall_back_to_their_file() {
-    use godot_mcp::cli_runner::CliRunner;
-    use godot_mcp::tools::ToolManager;
+    use godot_blaze::cli_runner::CliRunner;
+    use godot_blaze::tools::ToolManager;
     use std::sync::Arc;
 
     let hook = "        \"read_shader\", \"edit_shader\", \"get_scene_tree\":\n            send_error(peer, cmd_id, \"Unknown command type: \" + cmd_type)\n        \"ping\":\n";

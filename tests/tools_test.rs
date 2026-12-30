@@ -5,10 +5,10 @@ mod common;
 use common::{
     fake_godot, free_port, is_tool_error, project_dir, recording_godot, tool_text, wait_for_file,
 };
-use godot_mcp::bridge::BridgeClient;
-use godot_mcp::cli_runner::{CliRunner, ExportMode};
-use godot_mcp::protocol::ToolResult;
-use godot_mcp::tools::ToolManager;
+use godot_blaze::bridge::BridgeClient;
+use godot_blaze::cli_runner::{CliRunner, ExportMode};
+use godot_blaze::protocol::ToolResult;
+use godot_blaze::tools::ToolManager;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -531,7 +531,7 @@ async fn a_script_is_not_written_for_a_base_class_nobody_has() {
     // The project's own classes and its autoloads can be extended by name.
     let actor = "extends Node\nclass_name Actor\n";
     write_script(project.path(), "actor.gd", actor.as_bytes());
-    godot_mcp::godot::class_cache::register(project.path(), "res://actor.gd", actor);
+    godot_blaze::godot::class_cache::register(project.path(), "res://actor.gd", actor);
     write_script(project.path(), "game_state.gd", b"extends Node\n");
     std::fs::write(
         project.path().join("project.godot"),
@@ -773,7 +773,7 @@ fn check_only_godot(dir: &Path, stderr: &str, status: u8) -> PathBuf {
 /// Validates `res://run.gd` (which uses the autoload `Settings`) in a project that declares it,
 /// with a Godot stand-in whose check prints `stderr` and no language server.
 #[cfg(unix)]
-async fn validate_with_autoload(stderr: &str, status: u8) -> godot_mcp::protocol::ToolResult {
+async fn validate_with_autoload(stderr: &str, status: u8) -> godot_blaze::protocol::ToolResult {
     let project = project_dir();
     std::fs::write(
         project.path().join("project.godot"),
@@ -1185,7 +1185,7 @@ fn global_script(project: &Path, res_path: &str, text: &str, uid: Option<&str>) 
     if let Some(uid) = uid {
         std::fs::write(format!("{}.uid", file.display()), format!("{uid}\n")).expect("uid");
     }
-    godot_mcp::godot::class_cache::register(project, res_path, text);
+    godot_blaze::godot::class_cache::register(project, res_path, text);
 }
 
 #[tokio::test]
@@ -2585,8 +2585,8 @@ async fn a_held_run_starts_the_engine_at_the_projects_tick_rate() {
     // The game's own arguments come after the engine's, behind a bare `--`.
     let (engine, game) = arguments.split_once(" -- ").unwrap_or((&arguments, ""));
     assert!(engine.contains("--remote-debug"), "{arguments}");
-    assert!(game.contains("--godot-mcp-hold"), "{arguments}");
-    assert!(game.contains("--godot-mcp-fixed-fps=60"), "{arguments}");
+    assert!(game.contains("--godot-blaze-hold"), "{arguments}");
+    assert!(game.contains("--godot-blaze-fixed-fps=60"), "{arguments}");
 }
 
 #[tokio::test]
@@ -2612,7 +2612,7 @@ async fn a_held_run_follows_a_project_that_sets_its_own_tick_rate() {
     let arguments = wait_for_file(&record).await;
     assert!(arguments.contains("--fixed-fps 30"), "{arguments}");
     assert!(
-        arguments.contains("--godot-mcp-fixed-fps=30"),
+        arguments.contains("--godot-blaze-fixed-fps=30"),
         "{arguments}"
     );
 }
@@ -2631,7 +2631,7 @@ async fn a_run_that_is_not_held_gets_no_fixed_rate_and_no_game_arguments() {
 
     let arguments = wait_for_file(&record).await;
     assert!(!arguments.contains("--fixed-fps"), "{arguments}");
-    assert!(!arguments.contains("godot-mcp"), "{arguments}");
+    assert!(!arguments.contains("godot-blaze"), "{arguments}");
 }
 
 #[tokio::test]
@@ -2722,7 +2722,7 @@ async fn user_args_stay_behind_the_same_separator_when_the_run_is_held() {
     assert_eq!(arguments.matches(" -- ").count(), 1, "{arguments}");
     assert!(engine.contains("--fixed-fps"), "{arguments}");
     assert!(!engine.contains("--caustics"), "{arguments}");
-    assert!(game.contains("--godot-mcp-hold"), "{arguments}");
+    assert!(game.contains("--godot-blaze-hold"), "{arguments}");
     assert!(game.contains("--caustics"), "{arguments}");
 }
 
@@ -2817,7 +2817,7 @@ async fn user_args_reject_the_wrong_shape() {
     assert!(control.is_error, "{}", text(&control));
     assert!(text(&control).contains("control"), "{}", text(&control));
 
-    for reserved in ["--godot-mcp-hold", "--godot-mcp-fixed-fps=5"] {
+    for reserved in ["--godot-blaze-hold", "--godot-blaze-fixed-fps=5"] {
         let refused = call(
             "godot_run_project",
             json!({"mode": "process", "user_args": [reserved]}),
@@ -2825,7 +2825,7 @@ async fn user_args_reject_the_wrong_shape() {
         .await;
         assert!(refused.is_error, "{reserved}: {}", text(&refused));
         assert!(
-            text(&refused).contains("--godot-mcp-"),
+            text(&refused).contains("--godot-blaze-"),
             "{}",
             text(&refused)
         );
@@ -2854,7 +2854,7 @@ async fn record_rejects_a_span_a_relative_directory_and_a_bad_format() {
 
     let parent = call(
         "godot_game_record",
-        json!({"directory": "/tmp/godot-mcp/../../etc"}),
+        json!({"directory": "/tmp/godot-blaze/../../etc"}),
     )
     .await;
     assert!(parent.is_error, "{}", text(&parent));
@@ -2923,7 +2923,7 @@ async fn record_writes_only_below_the_system_temporary_directory() {
     let temp = std::env::temp_dir();
     let Some(outside) = temp
         .parent()
-        .map(|parent| parent.join("godot-mcp-record-outside"))
+        .map(|parent| parent.join("godot-blaze-record-outside"))
     else {
         return;
     };
@@ -3490,8 +3490,11 @@ async fn edit_script_never_follows_a_planted_link() {
     let victim = outside.path().join("victim.txt");
     std::fs::write(&victim, "keep").expect("victim");
     write_script(project.path(), "other.gd", TWO_VARS.as_bytes());
-    std::os::unix::fs::symlink(&victim, project.path().join(".other.gd.godot-mcp-edit.tmp"))
-        .expect("plant link");
+    std::os::unix::fs::symlink(
+        &victim,
+        project.path().join(".other.gd.godot-blaze-edit.tmp"),
+    )
+    .expect("plant link");
 
     let done = call(
         "godot_edit_script",
@@ -3592,7 +3595,7 @@ async fn a_named_project_wins_over_a_connected_editor() {
     assert!(
         edit["project_dir"]
             .as_str()
-            .is_some_and(|dir| godot_mcp::paths::same_directory(Path::new(dir), named.path())),
+            .is_some_and(|dir| godot_blaze::paths::same_directory(Path::new(dir), named.path())),
         "the answer names the project it changed: {edit}"
     );
     assert!(
@@ -3695,7 +3698,7 @@ async fn the_editors_own_project_still_goes_to_the_editor() {
         assert!(
             done["project_dir"]
                 .as_str()
-                .is_some_and(|dir| godot_mcp::paths::same_directory(Path::new(dir), open.path())),
+                .is_some_and(|dir| godot_blaze::paths::same_directory(Path::new(dir), open.path())),
             "an editor answer that changed a file names the project: {done}"
         );
     }
@@ -4285,7 +4288,7 @@ async fn a_coded_unknown_command_still_names_the_addon_update() {
     std::fs::create_dir_all(&addon).expect("addon dir");
     std::fs::write(
         addon.join("plugin.cfg"),
-        "[plugin]\n\nname=\"Godot MCP Bridge\"\nversion=\"0.11.1-dev+godot.4.8\"\nscript=\"plugin.gd\"\n",
+        "[plugin]\n\nname=\"Godot Blaze\"\nversion=\"0.11.1-dev+godot.4.8\"\nscript=\"plugin.gd\"\n",
     )
     .expect("old manifest");
     let dir = project.path().to_string_lossy().replace('\\', "/");
@@ -4538,7 +4541,7 @@ async fn run_script_refuses_a_path_outside_the_project_and_a_bad_timeout() {
         project.path(),
         PathBuf::from("godot-binary-that-does-not-exist"),
     );
-    let outside_path = std::env::temp_dir().join("godot-mcp-outside-script.gd");
+    let outside_path = std::env::temp_dir().join("godot-blaze-outside-script.gd");
     std::fs::write(&outside_path, b"extends SceneTree\n").expect("outside script");
     let outside = call_with(
         &tools,
@@ -4595,7 +4598,7 @@ async fn run_script_timeout_returns_every_line_written_before_the_kill() {
     );
     assert!(body["stdout_log"].is_null(), "{body}");
     assert!(
-        !project.path().join(".godot/godot-mcp").exists(),
+        !project.path().join(".godot/godot-blaze").exists(),
         "a run that fits the answer writes no log"
     );
 }
@@ -8021,8 +8024,8 @@ async fn pack_run_arguments_are_checked_before_godot_runs() {
             "seconds",
         ),
         (
-            json!({"pack_path": "build/game.pck", "user_args": ["--godot-mcp-hold"]}),
-            "--godot-mcp-",
+            json!({"pack_path": "build/game.pck", "user_args": ["--godot-blaze-hold"]}),
+            "--godot-blaze-",
         ),
     ] {
         let mut args = args;
@@ -9256,7 +9259,7 @@ async fn editor_with_old_addon(
     std::fs::create_dir_all(&addon).expect("addon dir");
     std::fs::write(
         addon.join("plugin.cfg"),
-        "[plugin]\n\nname=\"Godot MCP Bridge\"\nversion=\"0.11.1-dev+godot.4.8\"\nscript=\"plugin.gd\"\n",
+        "[plugin]\n\nname=\"Godot Blaze\"\nversion=\"0.11.1-dev+godot.4.8\"\nscript=\"plugin.gd\"\n",
     )
     .expect("old manifest");
     let dir = project.path().to_string_lossy().replace('\\', "/");
@@ -9601,7 +9604,7 @@ async fn an_error_from_an_addon_of_the_same_version_but_another_build_says_to_up
 async fn an_error_from_the_servers_own_addon_build_is_left_as_it_is() {
     let project = project_dir();
     let bridge =
-        editor_with_addon_build(project.path(), godot_mcp::addon::server_build().into()).await;
+        editor_with_addon_build(project.path(), godot_blaze::addon::server_build().into()).await;
     let result = editor_manager(&bridge)
         .call_tool(
             "godot_set_node_properties",
@@ -9619,7 +9622,7 @@ async fn an_error_from_the_servers_own_addon_build_is_left_as_it_is() {
 #[tokio::test]
 async fn an_update_restarts_an_editor_that_loaded_another_build_of_the_same_version() {
     let project = project_dir();
-    godot_mcp::addon::install(project.path()).expect("current addon on disk");
+    godot_blaze::addon::install(project.path()).expect("current addon on disk");
     let bridge = editor_with_addon_build(project.path(), "0123456789abcdef".into()).await;
     let result = editor_manager(&bridge)
         .call_tool(
@@ -9948,7 +9951,7 @@ async fn a_game_script_is_listed_and_checked_before_reaching_a_game() {
 
 /// The class names the project's global class cache lists, with their scripts.
 fn cached_classes(project: &Path) -> Vec<(String, String)> {
-    godot_mcp::godot::class_cache::listed(project)
+    godot_blaze::godot::class_cache::listed(project)
         .into_iter()
         .collect()
 }
@@ -10094,7 +10097,7 @@ async fn validate_script_fails_a_script_that_uses_an_unregistered_class() {
         text(&own)
     );
 
-    godot_mcp::godot::class_cache::register(
+    godot_blaze::godot::class_cache::register(
         project.path(),
         "res://part_flight.gd",
         "extends RefCounted\nclass_name PartFlight\n",
@@ -12315,6 +12318,7 @@ fn every_tool_named_in_the_sources_exists() {
     // Names that start like a tool's and are none.
     let other = [
         "godot_mcp",
+        "godot_blaze",
         "godot_path",
         "godot_paths",
         "godot_bin",
@@ -12668,7 +12672,7 @@ async fn a_project_made_inside_another_one_is_reported() {
         .await,
     );
     let warning = answer["warning"].as_str().unwrap_or_default();
-    let shown = godot_mcp::paths::shown_path(&outer.path().canonicalize().expect("outer"));
+    let shown = godot_blaze::paths::shown_path(&outer.path().canonicalize().expect("outer"));
     assert!(warning.contains(&shown), "{answer}");
 
     let apart = tempfile::tempdir().expect("dir");

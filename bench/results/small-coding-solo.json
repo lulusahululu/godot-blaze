@@ -1,0 +1,43 @@
+{
+ "server": "coding-solo",
+ "project": "small",
+ "start_to_tools_ms": [
+  59,
+  43,
+  44,
+  43,
+  45
+ ],
+ "tools": 14,
+ "tools_bytes": 5012,
+ "ping": {
+  "n": 200,
+  "p50": 0.06,
+  "p95": 0.1,
+  "p99": 0.23,
+  "max": 0.3,
+  "bytes": 39,
+  "errors": 0
+ },
+ "one_shot": {
+  "project_info": {
+   "n": 10,
+   "p50": 13.1,
+   "p95": 13.76,
+   "p99": 13.76,
+   "max": 13.76,
+   "bytes": 367,
+   "errors": 0
+  },
+  "add_node": {
+   "n": 10,
+   "p50": 139.82,
+   "p95": 238.34,
+   "p99": 238.34,
+   "max": 238.34,
+   "bytes": 1716,
+   "errors": 0
+  }
+ },
+ "server_rss_mb": 61.4
+}

@@ -1,9 +1,9 @@
 ---
 name: release
-description: Release godot-mcp (one release from master holding one server per platform and one addon, for every supported Godot version), and change which Godot versions are supported. Use when the user asks to release, cut, publish or ship a version ("ship v0.16.1"), to support a new Godot version that became stable, or to drop the oldest one.
+description: Release godot-blaze (one release from master holding one server per platform and one addon, for every supported Godot version), and change which Godot versions are supported. Use when the user asks to release, cut, publish or ship a version ("ship v0.16.1"), to support a new Godot version that became stable, or to drop the oldest one.
 ---
 
-# Release godot-mcp
+# Release godot-blaze
 
 ## The Model
 
@@ -11,7 +11,7 @@ Read this first; every procedure below uses these terms.
 
 - **One codebase**: `master` is the only line of development and the only source of releases. It serves every Godot minor version from `MIN_MINOR` (the addon refuses an older editor) to `TESTED_MINOR` (the newest Godot the end-to-end tests run against; a newer editor starts the bridge with a warning), both constants in `addons/godot_mcp/plugin.gd`. What an older Godot lacks is called behind `has_method()` (see AGENTS.md). CI runs the end-to-end suites on every supported minor version: the main job on the build in `.github/godot-version` (the newest), the `godot-versions` matrix of `.github/workflows/ci.yml` on the older ones.
 - **Version**: `X.Y.Z` in `Cargo.toml` and `addons/godot_mcp/plugin.cfg` (equal, checked by `tests/version_sync_test.rs`) in a release, `X.Y.Z-dev` on `master` between releases. A running server adds the commit it was built from as build metadata (`0.16.1-dev+g6295b51ab`, `src/version.rs`); the manifests carry none.
-- **Release**: one GitHub Release per `X.Y.Z`, named `vX.Y.Z`, with five files: `godot-mcp-<target>.zip` or `.tar.gz` for `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`, `x86_64-apple-darwin` and `aarch64-apple-darwin`, and `godot-mcp-addon.zip`. The tag `vX.Y.Z` sits on the release commit on `master` and starts the release workflow.
+- **Release**: one GitHub Release per `X.Y.Z`, named `vX.Y.Z`, with five files: `godot-blaze-<target>.zip` or `.tar.gz` for `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`, `x86_64-apple-darwin` and `aarch64-apple-darwin`, and `godot-blaze-addon.zip`. The tag `vX.Y.Z` sits on the release commit on `master` and starts the release workflow.
 - **Numbering**: every release takes the next version number above the highest released so far. A fix bumps the patch number; a feature or a breaking change bumps the minor number (the project is before 1.0). The readiness script computes it (step 3).
 - **Retired lines**: releases up to 0.15.0 were built per Godot minor version, from the branches `godot-v4.5`, `godot-v4.6` and `godot-v4.7`, with the tags `vX.Y.Z+godot.M.N` and files ending in `-godotM.N`. The branches, the tags and those releases stay as they are and get no further commits or releases; a fix reaches every Godot version through the next release from `master`. Never delete them.
 
@@ -80,7 +80,7 @@ Read this first; every procedure below uses these terms.
    cargo build                                   # updates Cargo.lock
    cargo test --test version_sync_test
    git add CHANGELOG.md Cargo.toml Cargo.lock addons/godot_mcp/plugin.cfg
-   git commit -m "chore(release): godot-mcp X.Y.Z"
+   git commit -m "chore(release): godot-blaze X.Y.Z"
    ```
 
 5. **Approval.** A person approves every tag before it is pushed. When the user asked for the release in this conversation, that is the approval: show them the version, the release commit, the open security advisories and how each is settled, and the commands of step 6 in the final answer, and go on. When a schedule or another agent started the release, stop here and ask.
@@ -90,7 +90,7 @@ Read this first; every procedure below uses these terms.
    ```bash
    git push origin master
    # wait until CI is green on the release commit (gh run list --branch master)
-   git tag -a vX.Y.Z -m "godot-mcp X.Y.Z" master
+   git tag -a vX.Y.Z -m "godot-blaze X.Y.Z" master
    git fetch origin --tags
    bash .github/scripts/release-set.sh vX.Y.Z   # the release workflow's own checks, run locally first
    git push origin vX.Y.Z
@@ -106,7 +106,7 @@ Read this first; every procedure below uses these terms.
    ```
 
    - The jobs succeed: `plan`, then `verify`, `addon` and `build` for the four targets, then `publish`.
-   - The release is named `vX.Y.Z`, marked "Latest", its text is the changelog section, and it holds five files: the four server archives and `godot-mcp-addon.zip`.
+   - The release is named `vX.Y.Z`, marked "Latest", its text is the changelog section, and it holds five files: the four server archives and `godot-blaze-addon.zip`.
 
 8. **Move master to the next development version.** Right after the tag is pushed, one more commit: set `Cargo.toml` and `addons/godot_mcp/plugin.cfg` to the next patch with `-dev` (`0.16.1-dev` after releasing 0.16.0), run `cargo build` and `cargo test --test version_sync_test`, and commit it as `chore(release): move master to the next development version` (0.16.1-dev). If the commits that follow include a `feat`, the next release takes a minor number and `master` says so only when the readiness script's `version=` is higher than the `-dev` core: change it then, in a commit of its own.
 

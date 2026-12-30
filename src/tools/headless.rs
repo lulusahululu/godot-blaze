@@ -1093,7 +1093,7 @@ impl ToolManager {
                     &[
                         "Pass project_path: the directory that contains project.godot",
                         "Or start the MCP server from the project directory",
-                        "Or open the project in the editor and enable the Godot MCP Bridge plugin",
+                        "Or open the project in the editor and enable the Godot Blaze plugin",
                     ],
                 );
             }
@@ -1392,7 +1392,7 @@ impl ToolManager {
                 ),
                 &[
                     "Check that the file and the resources it uses load without errors",
-                    "Or open the project in the editor with the Godot MCP Bridge plugin and call the tool again",
+                    "Or open the project in the editor with the Godot Blaze plugin and call the tool again",
                 ],
             );
         };
@@ -1449,7 +1449,7 @@ impl ToolManager {
                 &[if data_loss.is_empty() {
                     "Restore the file from version control, or put the listed uids back"
                 } else {
-                    "Open the project in the editor with the Godot MCP Bridge plugin and set the MultiMesh there, or place the instances as nodes"
+                    "Open the project in the editor with the Godot Blaze plugin and set the MultiMesh there, or place the instances as nodes"
                 }],
             ),
             None => ToolResult::text(text),

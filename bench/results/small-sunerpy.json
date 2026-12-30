@@ -1,0 +1,93 @@
+{
+ "server": "sunerpy",
+ "project": "small",
+ "start_to_tools_ms": [
+  185,
+  154,
+  177,
+  176,
+  180
+ ],
+ "tools": 133,
+ "tools_bytes": 493494,
+ "ping": {
+  "n": 200,
+  "p50": 0.06,
+  "p95": 0.07,
+  "p99": 0.09,
+  "max": 0.11,
+  "bytes": 39,
+  "errors": 0
+ },
+ "editor_ready_s": 2.6,
+ "focused": {
+  "read_node": {
+   "n": 100,
+   "p50": 13.96,
+   "p95": 18.91,
+   "p99": 29.37,
+   "max": 29.37,
+   "bytes": 6223,
+   "errors": 0
+  },
+  "set_node": {
+   "n": 100,
+   "p50": 40.04,
+   "p95": 45.99,
+   "p99": 86.79,
+   "max": 86.79,
+   "bytes": 745,
+   "errors": 0
+  },
+  "scene_tree": {
+   "n": 40,
+   "p50": 20.94,
+   "p95": 25.49,
+   "p99": 32.84,
+   "max": 32.84,
+   "bytes": 33517,
+   "errors": 0
+  },
+  "focus_ok": [
+   true,
+   true,
+   true
+  ]
+ },
+ "rate_limit_waits": 17,
+ "unfocused": {
+  "read_node": {
+   "n": 60,
+   "p50": 99.97,
+   "p95": 102.01,
+   "p99": 200.82,
+   "max": 200.82,
+   "bytes": 6227,
+   "errors": 0
+  },
+  "set_node": {
+   "n": 60,
+   "p50": 100.0,
+   "p95": 103.15,
+   "p99": 212.2,
+   "max": 212.2,
+   "bytes": 745,
+   "errors": 0
+  },
+  "scene_tree": {
+   "n": 25,
+   "p50": 99.62,
+   "p95": 103.15,
+   "p99": 205.7,
+   "max": 205.7,
+   "bytes": 33515,
+   "errors": 0
+  },
+  "focus_ok": [
+   true,
+   true,
+   true
+  ]
+ },
+ "server_rss_mb": 59.1
+}

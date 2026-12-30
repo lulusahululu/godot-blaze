@@ -1,0 +1,45 @@
+{
+ "server": "sunerpy",
+ "project": "small",
+ "tools": 133,
+ "tools_bytes": 493494,
+ "editor_ready_s": 2.1,
+ "correctness": {
+  "set and save": {
+   "claimed_ok": true,
+   "save_ok": true,
+   "on_disk": true,
+   "verdict": "correct",
+   "reply": "{\"action\": \"godot-mcp: bench\", \"digest\": \"8e9c87976faf64ef1fd70f01b09ead043113614d20c3afb3b0666927c3b9aeed\", \"history_version\": 2, \"mutation_status\": \"committed\", \"replayed\": false, \"results\": [], \"scene\": \"res://main.tscn\", \"transaction_id\": \"71868f65-45ae-49"
+  },
+  "wrong type": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "{\"code\": -32602, \"message\": \"value_type_mismatch at operation 0 (position is Vector2)\", \"data\": {\"code\": \"invalid_input\", \"details\": {\"mutation_status\": {\"type\": \"string\", \"value\": \"not_started\"}, \"transaction_id\": {\"type\": \"string\", \"value\": \"a9b6d284-a5bd-4b"
+  },
+  "unknown property": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "{\"code\": -32602, \"message\": \"unknown_property at operation 0 (no_such_property)\", \"data\": {\"code\": \"invalid_input\", \"details\": {\"mutation_status\": {\"type\": \"string\", \"value\": \"not_started\"}, \"transaction_id\": {\"type\": \"string\", \"value\": \"82d69de4-0393-4942-89d"
+  },
+  "unknown node": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "{\"code\": -32602, \"message\": \"node_not_found at operation 0 (G0/Nope)\", \"data\": {\"code\": \"invalid_input\", \"details\": {\"mutation_status\": {\"type\": \"string\", \"value\": \"not_started\"}, \"transaction_id\": {\"type\": \"string\", \"value\": \"60e86a11-6b53-49c9-878f-90a1d1a16"
+  },
+  "sub-resource property": {
+   "claimed_ok": true,
+   "save_ok": true,
+   "on_disk": true,
+   "verdict": "correct",
+   "reply": "{\"action\": \"godot-mcp: bench\", \"digest\": \"e17711d535ce703415ef28d48b6d63b15ef0daa72cccc6b08db251a1380affb3\", \"history_version\": 3, \"mutation_status\": \"committed\", \"replayed\": false, \"results\": [], \"scene\": \"res://main.tscn\", \"transaction_id\": \"dacebee8-4f9c-46"
+  }
+ },
+ "server_rss_mb": 261.9
+}

@@ -105,7 +105,18 @@ fn no_godot() -> PathBuf {
 }
 
 async fn session() -> Session {
-    Session::start(free_port(), &no_godot()).await
+    session_at(free_port()).await
+}
+
+/// A session with the feedback channel on; it is off by default.
+async fn session_at(port: u16) -> Session {
+    session_with(port, &[]).await
+}
+
+async fn session_with(port: u16, env: &[(&str, &str)]) -> Session {
+    let mut full = vec![("GODOT_MCP_FEEDBACK", "full")];
+    full.extend_from_slice(env);
+    Session::start_with_env(port, &no_godot(), &full).await
 }
 
 fn note(kind: &str, summary: &str) -> Value {
@@ -233,9 +244,8 @@ async fn a_draft_without_notes_says_to_record_one_first() {
 
 #[tokio::test]
 async fn a_draft_shows_the_whole_report_and_every_way_to_deliver_it() {
-    let mut session = Session::start_with_env(
+    let mut session = session_with(
         free_port(),
-        &no_godot(),
         &[("GODOT_MCP_GH_PATH", "no-such-gh-executable")],
     )
     .await;
@@ -256,7 +266,7 @@ async fn a_draft_shows_the_whole_report_and_every_way_to_deliver_it() {
     assert!(text.contains("## Report details"), "{text}");
     assert!(text.contains("gmfb"), "{text}");
     assert!(
-        text.contains("Link: https://github.com/zeegzoog/godot-mcp/issues/new?title="),
+        text.contains("Link: https://github.com/lulusahululu/godot-blaze/issues/new?title="),
         "{text}"
     );
     assert!(text.contains("Copy: always available"), "{text}");
@@ -295,8 +305,7 @@ async fn a_draft_names_the_issue_title_before_the_body_and_tells_the_agent_to_sh
 async fn submission_is_listed_as_available_when_the_client_is_found() {
     let gh = FakeGh::new();
     let env = gh.server_env();
-    let mut session =
-        Session::start_with_env(free_port(), &no_godot(), &common::as_pairs(&env)).await;
+    let mut session = session_with(free_port(), &common::as_pairs(&env)).await;
     note_with(&mut session, note("bug", "x")).await;
     let text = draft_text(&mut session, json!({})).await;
     assert!(
@@ -324,7 +333,7 @@ async fn the_environment_block_comes_from_the_editor_and_the_project() {
     std::fs::create_dir_all(&addon).expect("addon directory");
     std::fs::write(
         addon.join("plugin.cfg"),
-        "[plugin]\n\nname=\"Godot MCP Bridge\"\nversion=\"0.3.0\"\nscript=\"plugin.gd\"\n",
+        "[plugin]\n\nname=\"Godot Blaze\"\nversion=\"0.3.0\"\nscript=\"plugin.gd\"\n",
     )
     .expect("plugin.cfg");
     let directory = project.path().to_string_lossy().into_owned();
@@ -334,7 +343,7 @@ async fn the_environment_block_comes_from_the_editor_and_the_project() {
         other => Reply::Err(format!("unexpected command {other:?}")),
     })
     .await;
-    let mut session = Session::start(bridge.port, &no_godot()).await;
+    let mut session = session_at(bridge.port).await;
     // A failing call that resolves the project makes the server know its directory.
     let failed = session
         .call_tool(
@@ -367,8 +376,11 @@ async fn the_environment_block_comes_from_the_editor_and_the_project() {
     assert_eq!(row(&text, "Addon"), "| Addon | 0.3.0 |");
     assert_eq!(row(&text, "Editor bridge"), "| Editor bridge | connected |");
     assert_eq!(
-        row(&text, "godot-mcp"),
-        format!("| godot-mcp | {} |", godot_mcp::version::build_version())
+        row(&text, "godot-blaze"),
+        format!(
+            "| godot-blaze | {} |",
+            godot_blaze::version::build_version()
+        )
     );
     assert!(row(&text, "Platform").contains(std::env::consts::OS));
     assert!(text.contains("it failed in {project}"), "{text}");
@@ -405,7 +417,7 @@ async fn a_project_without_the_addon_is_reported_as_such() {
         _ => Reply::Err("unexpected".into()),
     })
     .await;
-    let mut session = Session::start(bridge.port, &no_godot()).await;
+    let mut session = session_at(bridge.port).await;
     note_with(&mut session, note("bug", "x")).await;
     let text = draft_text(&mut session, json!({})).await;
     assert_eq!(
@@ -417,7 +429,7 @@ async fn a_project_without_the_addon_is_reported_as_such() {
 #[tokio::test]
 async fn a_stalled_editor_costs_the_draft_no_more_than_its_budget() {
     let bridge = MockBridge::start(|_| Reply::Never).await;
-    let mut session = Session::start(bridge.port, &no_godot()).await;
+    let mut session = session_at(bridge.port).await;
     note_with(&mut session, note("bug", "x")).await;
 
     let started = Instant::now();
@@ -433,9 +445,8 @@ async fn a_stalled_editor_costs_the_draft_no_more_than_its_budget() {
 
 #[tokio::test]
 async fn secrets_paths_and_mentions_never_reach_the_answer() {
-    let mut session = Session::start_with_env(
+    let mut session = session_with(
         free_port(),
-        &no_godot(),
         &[
             ("GODOT_MCP_TOKEN", "supersecrettoken1234567890abcdef"),
             ("HOME", "/home/tester"),
@@ -556,14 +567,14 @@ async fn a_chosen_title_is_prefixed_and_a_bad_selection_names_the_known_ids() {
 
 // ---- submission ----
 
-use godot_mcp::issues::{IssueClient, RepoAddress};
-use godot_mcp::journal::Outcome;
+use godot_blaze::issues::{IssueClient, RepoAddress};
+use godot_blaze::journal::Outcome;
 
-const ISSUE_PREFIX: &str = "https://github.com/zeegzoog/godot-mcp/issues/";
+const ISSUE_PREFIX: &str = "https://github.com/lulusahululu/godot-blaze/issues/";
 
 async fn started(gh: &FakeGh) -> Session {
     let env = gh.server_env();
-    Session::start_with_env(free_port(), &no_godot(), &common::as_pairs(&env)).await
+    session_with(free_port(), &common::as_pairs(&env)).await
 }
 
 /// Records one note and drafts it; returns the draft answer.
@@ -656,7 +667,7 @@ async fn an_unknown_draft_lists_the_known_ones() {
 async fn a_confirmed_draft_is_published_exactly_as_shown_and_only_once() {
     let gh = FakeGh::new().script(
         "FAKE_GH_CREATE_STDOUT",
-        format!("Creating issue in zeegzoog/godot-mcp\n\n{ISSUE_PREFIX}42\n").as_str(),
+        format!("Creating issue in lulusahululu/godot-blaze\n\n{ISSUE_PREFIX}42\n").as_str(),
     );
     let mut session = started(&gh).await;
     let draft = drafted(&mut session).await;
@@ -676,7 +687,7 @@ async fn a_confirmed_draft_is_published_exactly_as_shown_and_only_once() {
                 "issue".to_string(),
                 "list".into(),
                 "--repo".into(),
-                "zeegzoog/godot-mcp".into(),
+                "lulusahululu/godot-blaze".into(),
                 "--state".into(),
                 "all".into(),
                 "--search".into(),
@@ -690,7 +701,7 @@ async fn a_confirmed_draft_is_published_exactly_as_shown_and_only_once() {
                 "issue".to_string(),
                 "create".into(),
                 "--repo".into(),
-                "zeegzoog/godot-mcp".into(),
+                "lulusahululu/godot-blaze".into(),
                 format!("--title={title}"),
                 "--body-file".into(),
                 "-".into(),
@@ -801,9 +812,8 @@ async fn a_client_that_is_not_signed_in_leaves_the_draft_ready_for_another_try()
 
 #[tokio::test]
 async fn a_missing_client_is_reported_with_the_way_to_install_it_and_the_hand_path() {
-    let mut session = Session::start_with_env(
+    let mut session = session_with(
         free_port(),
-        &no_godot(),
         &[("GODOT_MCP_GH_PATH", "no-such-gh-executable")],
     )
     .await;
@@ -943,7 +953,7 @@ async fn a_title_that_looks_like_an_option_is_still_one_argument() {
         .find(|call| call[1] == "create")
         .expect("a create call");
     assert_eq!(create.len(), 7, "{create:?}");
-    assert_eq!(create[3], "zeegzoog/godot-mcp");
+    assert_eq!(create[3], "lulusahululu/godot-blaze");
     assert_eq!(create[4], "--title=[agent-feedback] --web --repo evil/repo");
 }
 

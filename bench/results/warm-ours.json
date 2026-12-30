@@ -1,0 +1,9 @@
+{
+ "cpu_pct_reads_back_to_back": 37.4,
+ "sleep_usec_warm": 10000,
+ "cpu_pct_warm": 13.8,
+ "sleep_usec_after_31s": 100000,
+ "cpu_pct_after": 2.4,
+ "unfocused_all_along": true,
+ "first_read_when_cold_ms": 80.1
+}

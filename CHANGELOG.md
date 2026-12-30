@@ -1,12 +1,34 @@
 # Changelog
 
-All notable changes to godot-mcp. The server and the Godot addon always ship with the same
+All notable changes to Godot Blaze. The server and the Godot addon always ship with the same
 version number. The section for a version is used as the text of its GitHub Release, so every
 release needs one (the release workflow fails without it).
 
 Releases 0.5.1 to 0.15.0 were built once per Godot version, from the branches `godot-v4.5`, `godot-v4.6` and `godot-v4.7`, and held the files of every supported Godot version, with names ending in `-godotM.N`. Releases after 0.15.0 are made from `master` as one build for Godot 4.5 and newer.
 
 ## [Unreleased]
+
+## [0.22.0] - 2026-12-30
+
+The first version of Godot Blaze, built on [zeegzoog/godot-mcp](https://github.com/zeegzoog/godot-mcp). The versions below it are the original project's.
+
+The program is called `godot-blaze`. The addon folder (`addons/godot_mcp`), the `GODOT_MCP_*` variables and the `godot_mcp/*` project settings keep their names.
+
+### Added
+
+- The addon shortens the editor's sleep between frames while commands arrive, so an unfocused editor answers in about a millisecond instead of 100 ms, and gives the editor its own value back 30 seconds after the last one. Settings: `godot_mcp/fast_responses`, `godot_mcp/warm_seconds`.
+- Commands sent one after another are answered in the same frame, without waiting for the editor to redraw in between.
+- `godot_find_tools` and `godot_call_tool`, which open the tools that are not listed.
+
+### Changed
+
+- `tools/list` holds the everyday tools only (about 23 KB instead of 95 KB). `GODOT_MCP_TOOLS=full` lists every tool.
+- `godot_run_output` without a level counts the GDScript analyzer's warnings by code (`analyzer_warnings`) instead of listing them; level `warning` lists them. `godot_game_tree` leaves out what repeats the path or says nothing, and lists 60 nodes by default when no filter is given. Both answers are written without indentation.
+- The feedback channel is off unless `GODOT_MCP_FEEDBACK` switches it on: its reports go to the original project, not to this fork.
+
+### Fixed
+
+- A game started in the editor's Play mode that stops at a script error no longer swallows a call that needs a frame, such as `godot_game_screenshot`, which timed out after 20 seconds and blocked every later call. The call is refused in about a second with the error and its place, and `godot_run_output` no longer says that such a game is not running.
 
 ## [0.21.0] - 2026-12-23
 

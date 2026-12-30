@@ -351,7 +351,7 @@ fn the_game_refuses_object_text_and_unfit_numbers_as_the_editor_does() {
 fn every_setting_is_in_the_example_and_the_documents() {
     let example = read(".env.example");
     let documents = read("docs/configuration.md");
-    for key in godot_mcp::config::DOTENV_KEYS {
+    for key in godot_blaze::config::DOTENV_KEYS {
         assert!(
             example.lines().any(|line| {
                 line.trim_start_matches(['#', ' '])

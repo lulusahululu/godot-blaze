@@ -1,0 +1,45 @@
+{
+ "server": "satelliteoflove",
+ "project": "small",
+ "tools": 21,
+ "tools_bytes": 73192,
+ "editor_ready_s": 3.1,
+ "correctness": {
+  "set and save": {
+   "claimed_ok": true,
+   "save_ok": true,
+   "on_disk": true,
+   "verdict": "correct",
+   "reply": "[{\"type\": \"text\", \"text\": \"Updated node: /root/Main/G0/N7\"}]"
+  },
+  "wrong type": {
+   "claimed_ok": true,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "FALSE SUCCESS",
+   "reply": "[{\"type\": \"text\", \"text\": \"Updated node: /root/Main/G0/N8\"}]"
+  },
+  "unknown property": {
+   "claimed_ok": true,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "FALSE SUCCESS",
+   "reply": "[{\"type\": \"text\", \"text\": \"Updated node: /root/Main/G0/N9\"}]"
+  },
+  "unknown node": {
+   "claimed_ok": false,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "honest error",
+   "reply": "[{\"type\": \"text\", \"text\": \"Error: [NODE_NOT_FOUND] Node not found: /root/Main/G0/Nope\"}]"
+  },
+  "sub-resource property": {
+   "claimed_ok": true,
+   "save_ok": true,
+   "on_disk": false,
+   "verdict": "FALSE SUCCESS",
+   "reply": "[{\"type\": \"text\", \"text\": \"Updated node: /root/Main/Pic\"}]"
+  }
+ },
+ "server_rss_mb": 63.9
+}

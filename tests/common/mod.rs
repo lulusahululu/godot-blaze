@@ -1,5 +1,5 @@
 //! Shared helpers for the integration tests: an MCP stdio session that drives the real
-//! `godot-mcp` binary, and a scriptable fake Godot editor bridge.
+//! `godot-blaze` binary, and a scriptable fake Godot editor bridge.
 #![allow(dead_code)]
 
 pub mod adapter;
@@ -144,7 +144,7 @@ pub fn user_settings_file(home: &Path) -> PathBuf {
     } else {
         home.to_path_buf()
     };
-    config_dir.join("godot-mcp").join(".env")
+    config_dir.join("godot-blaze").join(".env")
 }
 
 /// Writes the user's settings file under `home` (see `user_settings_file`).
@@ -501,7 +501,7 @@ pub fn is_tool_error(response: &Value) -> bool {
     response["result"]["isError"].as_bool().unwrap_or(false)
 }
 
-/// An MCP client talking to a freshly spawned `godot-mcp` process over stdio.
+/// An MCP client talking to a freshly spawned `godot-blaze` process over stdio.
 pub struct Session {
     child: Child,
     stdin: ChildStdin,
@@ -565,7 +565,7 @@ impl Session {
         workdir: &Path,
         configure: impl FnOnce(&mut Command),
     ) -> Self {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_godot-mcp"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_godot-blaze"));
         for key in [
             "GODOT_PATH",
             "GODOT_CONSOLE_PATH",
@@ -590,7 +590,7 @@ impl Session {
             .stderr(Stdio::null())
             .kill_on_drop(true);
 
-        let mut child = command.spawn().expect("spawn godot-mcp");
+        let mut child = command.spawn().expect("spawn godot-blaze");
         let stdin = child.stdin.take().expect("child stdin");
         let stdout = BufReader::new(child.stdout.take().expect("child stdout")).lines();
         let mut session = Self {
@@ -616,15 +616,15 @@ impl Session {
     /// Ends the server as a client that does not wait for it does, and as a crash would: with
     /// SIGKILL (`TerminateProcess` on Windows), after which none of its code runs.
     pub async fn kill(&mut self) {
-        self.child.kill().await.expect("kill godot-mcp");
+        self.child.kill().await.expect("kill godot-blaze");
     }
 
     pub async fn send_raw(&mut self, line: &str) {
         self.stdin
             .write_all(format!("{line}\n").as_bytes())
             .await
-            .expect("write to godot-mcp stdin");
-        self.stdin.flush().await.expect("flush godot-mcp stdin");
+            .expect("write to godot-blaze stdin");
+        self.stdin.flush().await.expect("flush godot-blaze stdin");
     }
 
     pub async fn send(&mut self, value: &Value) {

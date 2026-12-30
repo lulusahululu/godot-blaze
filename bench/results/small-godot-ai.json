@@ -1,0 +1,92 @@
+{
+ "server": "godot-ai",
+ "project": "small",
+ "start_to_tools_ms": [
+  443,
+  402,
+  402,
+  401,
+  404
+ ],
+ "tools": 47,
+ "tools_bytes": 132486,
+ "ping": {
+  "n": 200,
+  "p50": 2.0,
+  "p95": 2.19,
+  "p99": 2.97,
+  "max": 19.99,
+  "bytes": 39,
+  "errors": 0
+ },
+ "editor_ready_s": 2.8,
+ "focused": {
+  "read_node": {
+   "n": 100,
+   "p50": 27.55,
+   "p95": 28.5,
+   "p99": 53.17,
+   "max": 53.17,
+   "bytes": 479,
+   "errors": 0
+  },
+  "set_node": {
+   "n": 100,
+   "p50": 27.64,
+   "p95": 28.85,
+   "p99": 50.06,
+   "max": 50.06,
+   "bytes": 373,
+   "errors": 0
+  },
+  "scene_tree": {
+   "n": 40,
+   "p50": 27.55,
+   "p95": 29.6,
+   "p99": 38.28,
+   "max": 38.28,
+   "bytes": 16317,
+   "errors": 0
+  },
+  "focus_ok": [
+   true,
+   true,
+   true
+  ]
+ },
+ "unfocused": {
+  "read_node": {
+   "n": 60,
+   "p50": 200.09,
+   "p95": 208.51,
+   "p99": 298.43,
+   "max": 298.43,
+   "bytes": 483,
+   "errors": 0
+  },
+  "set_node": {
+   "n": 60,
+   "p50": 200.01,
+   "p95": 204.38,
+   "p99": 236.97,
+   "max": 236.97,
+   "bytes": 371,
+   "errors": 0
+  },
+  "scene_tree": {
+   "n": 25,
+   "p50": 199.97,
+   "p95": 201.95,
+   "p99": 203.63,
+   "max": 203.63,
+   "bytes": 16317,
+   "errors": 0
+  },
+  "focus_ok": [
+   true,
+   true,
+   true
+  ]
+ },
+ "server_rss_mb": 239.7
+}

@@ -41,7 +41,7 @@ pub(super) async fn screenshot(tools: &ToolManager, args: &Value) -> ToolResult 
         None => {
             return ToolResult::error(
                 "Screenshot payload was not valid base64",
-                &["Update the Godot MCP addon runtime"],
+                &["Update the Godot Blaze addon runtime"],
             );
         }
     };

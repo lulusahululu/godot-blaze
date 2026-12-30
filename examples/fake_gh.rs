@@ -53,7 +53,7 @@ fn main() {
             (
                 "FAKE_GH_CREATE",
                 "FAKE_GH_DELAY_MS",
-                "https://github.com/zeegzoog/godot-mcp/issues/1\n",
+                "https://github.com/lulusahululu/godot-blaze/issues/1\n",
             )
         }
         (Some("issue"), Some("comment")) => {
@@ -77,7 +77,7 @@ fn main() {
             (
                 "FAKE_GH_COMMENT",
                 "FAKE_GH_DELAY_MS",
-                "https://github.com/zeegzoog/godot-mcp/issues/1#issuecomment-1
+                "https://github.com/lulusahululu/godot-blaze/issues/1#issuecomment-1
 ",
             )
         }

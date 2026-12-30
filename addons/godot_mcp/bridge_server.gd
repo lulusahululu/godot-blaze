@@ -1,7 +1,7 @@
 @tool
 extends Node
 
-## WebSocket bridge between the Godot MCP server and this editor.
+## WebSocket bridge between the Godot Blaze server and this editor.
 ##
 ## Deliberately has no class_name: plugin.gd loads it by path, and a global class would be
 ## listed in every exported game's class list even though the addon's files are left out.
@@ -16,7 +16,15 @@ extends Node
 ## were derived (a server outside any project, or one configured with 9333).
 const LEGACY_PORT: int = 9333
 const BridgePort: GDScript = preload("res://addons/godot_mcp/core/bridge_port.gd")
+const FramePacer: GDScript = preload("res://addons/godot_mcp/core/frame_pacer.gd")
 const LOOPBACK_ADDRESS: String = "127.0.0.1"
+## After a command the bridge looks this long for the next one before it gives the frame back.
+## A change makes the editor redraw, and a client that sends its calls one after another would
+## wait for that redraw every time.
+const LINGER_USEC: int = 1500
+## The most a frame may be held back that way.
+const LINGER_FRAME_USEC: int = 8000
+const LINGER_POLL_USEC: int = 50
 
 ## Buffer sizes are powers of two because the engine rounds them up. The defaults (64 KiB)
 ## are far too small for scene trees and screenshots.
@@ -136,6 +144,9 @@ var _connected_at: Dictionary = {}
 var _polls: Dictionary = {}
 var undo_redo: EditorUndoRedoManager = null
 var game_relay: EditorDebuggerPlugin = null
+var frame_pacer: RefCounted = FramePacer.new()
+## Commands taken since the bridge started; tells _linger that one arrived.
+var _commands_taken: int = 0
 var port: int = LEGACY_PORT
 ## Where port came from, for the log and the busy-port error.
 var port_origin: String = ""
@@ -216,6 +227,7 @@ func _collect_scripts(dir: String, prefix: String, paths: PackedStringArray) -> 
 
 func read_configuration() -> void:
     verbose = bool(ProjectSettings.get_setting("godot_mcp/verbose", false))
+    frame_pacer.call("read_configuration")
     if ProjectSettings.has_setting("godot_mcp/bridge_port"):
         var setting: Variant = ProjectSettings.get_setting("godot_mcp/bridge_port")
         if _use_port(str(int(setting)) if setting is float else str(setting), "the project setting godot_mcp/bridge_port"):
@@ -231,7 +243,7 @@ func read_configuration() -> void:
 ## in the server.
 func _use_port(value: String, origin: String) -> bool:
     if not value.is_valid_int() or int(value) < 1 or int(value) > 65535:
-        push_warning("[Godot MCP] Ignoring %s: '%s' is not a port (a number from 1 to 65535)." % [origin, value])
+        push_warning("[Godot Blaze] Ignoring %s: '%s' is not a port (a number from 1 to 65535)." % [origin, value])
         return false
     port = int(value)
     port_origin = origin
@@ -250,21 +262,21 @@ func start_server() -> void:
     if err != OK:
         var failure: String = "Failed to start bridge server on port %d (%s): %s." % [port, port_origin, error_string(err)]
         if err == ERR_ALREADY_IN_USE:
-            failure += " Probably another editor already uses this port; a godot-mcp server connected to it talks to that editor, not to this one. Set the project setting godot_mcp/bridge_port or the environment variable GODOT_DEBUG_PORT to a free port, and give the godot-mcp server the same one."
-        printerr("[Godot MCP] ", failure)
+            failure += " Probably another editor already uses this port; a godot-blaze server connected to it talks to that editor, not to this one. Set the project setting godot_mcp/bridge_port or the environment variable GODOT_DEBUG_PORT to a free port, and give the godot-blaze server the same one."
+        printerr("[Godot Blaze] ", failure)
         _toast_error(failure)
         return
     if port_origin.begins_with("derived") and port != LEGACY_PORT:
         legacy_server = TCPServer.new()
         if legacy_server.listen(LEGACY_PORT, LOOPBACK_ADDRESS) == OK:
-            print("[Godot MCP] Also listening on the legacy port ", LEGACY_PORT, " while no other editor holds it")
+            print("[Godot Blaze] Also listening on the legacy port ", LEGACY_PORT, " while no other editor holds it")
         else:
             legacy_server = null
     prepare_token()
     _index_open_scenes()
-    print("[Godot MCP] Bridge server listening on ", LOOPBACK_ADDRESS, ":", port, " (", port_origin, ")")
+    print("[Godot Blaze] Bridge server listening on ", LOOPBACK_ADDRESS, ":", port, " (", port_origin, ")")
 
-## The MCP server finds the token in <user data dir>/godot-mcp/bridge-<port>.token (readable
+## The MCP server finds the token in <user data dir>/godot-blaze/bridge-<port>.token (readable
 ## only by the current user), or in GODOT_MCP_TOKEN if that is set for both processes.
 func prepare_token() -> void:
     var env_token: String = OS.get_environment("GODOT_MCP_TOKEN")
@@ -283,7 +295,7 @@ func prepare_token() -> void:
 ## keeps other users out of the file while it still has the default mode. Windows has no Unix
 ## permissions; the folder there is in the user's own profile.
 func _write_token_file(for_port: int) -> void:
-    var token_file: String = OS.get_data_dir().path_join("godot-mcp").path_join("bridge-%d.token" % for_port)
+    var token_file: String = OS.get_data_dir().path_join("godot-blaze").path_join("bridge-%d.token" % for_port)
     var folder: String = token_file.get_base_dir()
     DirAccess.make_dir_recursive_absolute(folder)
     var unix: bool = OS.get_name() != "Windows"
@@ -291,20 +303,21 @@ func _write_token_file(for_port: int) -> void:
         var owner_only_dir: int = FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER
         var dir_err: Error = FileAccess.set_unix_permissions(folder, owner_only_dir)
         if dir_err != OK:
-            printerr("[Godot MCP] Cannot restrict ", folder, " to its owner: ", error_string(dir_err), ". Other OS users may be able to read the bridge token; set GODOT_MCP_TOKEN for the editor and the MCP server instead.")
+            printerr("[Godot Blaze] Cannot restrict ", folder, " to its owner: ", error_string(dir_err), ". Other OS users may be able to read the bridge token; set GODOT_MCP_TOKEN for the editor and the MCP server instead.")
     var file: FileAccess = FileAccess.open(token_file, FileAccess.WRITE)
     if file == null:
-        printerr("[Godot MCP] Cannot write the bridge token to ", token_file, ": ", error_string(FileAccess.get_open_error()))
+        printerr("[Godot Blaze] Cannot write the bridge token to ", token_file, ": ", error_string(FileAccess.get_open_error()))
         return
     file.store_string(_token)
     file.close()
     if unix:
         var file_err: Error = FileAccess.set_unix_permissions(token_file, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
         if file_err != OK:
-            printerr("[Godot MCP] Cannot restrict the bridge token file ", token_file, " to its owner: ", error_string(file_err))
+            printerr("[Godot Blaze] Cannot restrict the bridge token file ", token_file, " to its owner: ", error_string(file_err))
     _token_files.append(token_file)
 
 func stop_server() -> void:
+    frame_pacer.call("release")
     for peer in peers:
         peer.close()
     peers.clear()
@@ -318,7 +331,7 @@ func stop_server() -> void:
     for token_file: String in _token_files:
         DirAccess.remove_absolute(token_file)
     _token_files.clear()
-    print("[Godot MCP] Bridge server stopped")
+    print("[Godot Blaze] Bridge server stopped")
 
 ## Upgrades incoming TCP connections to WebSocket peers. With MAX_PEERS open, a peer that has not
 ## sent the token makes room (see _drop_unauthenticated); when none can, the new connection is refused.
@@ -329,7 +342,7 @@ func _accept_connections(listener: TCPServer) -> void:
             continue
         if peers.size() >= MAX_PEERS and not _drop_unauthenticated():
             tcp_conn.disconnect_from_host()
-            printerr("[Godot MCP] Refused a bridge connection: %d clients are connected already. Close an MCP server connected to this editor, or restart the editor." % MAX_PEERS)
+            printerr("[Godot Blaze] Refused a bridge connection: %d clients are connected already. Close an MCP server connected to this editor, or restart the editor." % MAX_PEERS)
             continue
         var ws_peer: WebSocketPeer = WebSocketPeer.new()
         ws_peer.inbound_buffer_size = INBOUND_BUFFER_SIZE
@@ -340,7 +353,7 @@ func _accept_connections(listener: TCPServer) -> void:
             _connected_at[ws_peer] = Time.get_ticks_msec()
             log_verbose("Client connected")
         else:
-            printerr("[Godot MCP] Failed to accept WebSocket connection: ", error_string(err))
+            printerr("[Godot Blaze] Failed to accept WebSocket connection: ", error_string(err))
 
 ## Drops one peer that has not authenticated, to make room: one already being closed first, then
 ## the oldest one past AUTH_GRACE_MSEC. A peer inside its grace period is never dropped. False when
@@ -408,7 +421,24 @@ func _process(_delta: float) -> void:
     if legacy_server != null:
         _accept_connections(legacy_server)
 
-    # Poll connected peers
+    var taken_before: int = _commands_taken
+    _poll_peers()
+    if _commands_taken != taken_before and bool(frame_pacer.get("enabled")):
+        _linger()
+    frame_pacer.call("update", Time.get_ticks_msec())
+
+## Answers commands that follow at once in the same frame, see LINGER_USEC.
+func _linger() -> void:
+    var frame_end: int = Time.get_ticks_usec() + LINGER_FRAME_USEC
+    var give_up: int = Time.get_ticks_usec() + LINGER_USEC
+    while Time.get_ticks_usec() < mini(give_up, frame_end) and server.is_listening():
+        OS.delay_usec(LINGER_POLL_USEC)
+        var taken_before: int = _commands_taken
+        _poll_peers()
+        if _commands_taken != taken_before:
+            give_up = Time.get_ticks_usec() + LINGER_USEC
+
+func _poll_peers() -> void:
     var i: int = peers.size() - 1
     while i >= 0:
         var peer: WebSocketPeer = peers[i]
@@ -444,7 +474,7 @@ func _process(_delta: float) -> void:
 
 func log_verbose(message: String) -> void:
     if verbose:
-        print("[Godot MCP] ", message)
+        print("[Godot Blaze] ", message)
 
 func handle_message(peer: WebSocketPeer, raw_msg: String) -> void:
     var json: JSON = JSON.new()
@@ -471,6 +501,8 @@ func handle_message(peer: WebSocketPeer, raw_msg: String) -> void:
         _reject_peer(peer, "Unauthorized")
         return
     _authenticated[peer] = true
+    _commands_taken += 1
+    frame_pacer.call("note_command", Time.get_ticks_msec())
 
     var raw_type: Variant = message.get("type", "")
     if not raw_type is String:
@@ -848,7 +880,7 @@ func _quit_after_reply() -> void:
         await get_tree().process_frame
     if EditorInterface.is_playing_scene():
         EditorInterface.stop_playing_scene()
-    print("[Godot MCP] Closing the editor as the MCP server asked")
+    print("[Godot Blaze] Closing the editor as the MCP server asked")
     get_tree().quit()
 
 func get_scene_tree(peer: WebSocketPeer, cmd_id: String, params: Dictionary) -> void:
@@ -2659,7 +2691,7 @@ func _store_resource_values(resource: Resource, values: Dictionary, before: Dict
     if saved == OK:
         EditorInterface.get_resource_filesystem().update_file(resource.resource_path)
     else:
-        push_error("Godot MCP: saving %s failed: %s" % [resource.resource_path, error_string(saved)])
+        push_error("Godot Blaze: saving %s failed: %s" % [resource.resource_path, error_string(saved)])
     return saved
 
 const SETTING_KEY_CHARS: String = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_/.-"
@@ -3213,7 +3245,7 @@ func _commit_input_action(peer: WebSocketPeer, cmd_id: String, action: String, v
 
 func game_send(peer: WebSocketPeer, cmd_id: String, params: Dictionary) -> void:
     if game_relay == null:
-        send_error(peer, cmd_id, "The game relay is not active. Update the Godot MCP addon and restart the editor.")
+        send_error(peer, cmd_id, "The game relay is not active. Update the Godot Blaze addon and restart the editor.")
         return
     var command: String = str(params.get("command", ""))
     if not GAME_SEND_COMMANDS.has(command):
@@ -3240,7 +3272,7 @@ func game_status(peer: WebSocketPeer, cmd_id: String) -> void:
 ## the list Debugger > Errors shows. It is kept after that game stops, until the next one starts.
 func game_errors(peer: WebSocketPeer, cmd_id: String, params: Dictionary) -> void:
     if game_relay == null or not game_relay.has_method("errors"):
-        send_error(peer, cmd_id, "The game relay is not active. Update the Godot MCP addon and restart the editor.")
+        send_error(peer, cmd_id, "The game relay is not active. Update the Godot Blaze addon and restart the editor.")
         return
     var level := str(params.get("level", "all"))
     if level not in ["all", "warning", "error"]:
@@ -3278,7 +3310,7 @@ func send_json(peer: WebSocketPeer, cmd_id: String, payload: Dictionary) -> void
     var err: Error = peer.send_text(text)
     if err == OK:
         return
-    printerr("[Godot MCP] Failed to send a ", text.length(), " character reply: ", error_string(err))
+    printerr("[Godot Blaze] Failed to send a ", text.length(), " character reply: ", error_string(err))
     # Fall back to a small reply so the caller gets an answer instead of waiting for its timeout.
     if peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
         peer.send_text(JSON.stringify({

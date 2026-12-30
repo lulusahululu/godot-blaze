@@ -1,14 +1,14 @@
-/.github/     @teratron
+/.github/     @lulusahululu
 # No owner: CI runs with a read-only token, and contributors add checks to it. The branch ruleset
 # asks for an owner's review of any file with an owner. Every other workflow, a new one included,
 # keeps the owner of /.github/: those publish releases, write to the repository or read secrets.
 /.github/workflows/ci.yml
-/.agents/     @teratron
-/.claude/     @teratron
-/.codex/      @teratron
-/.cargo/      @teratron
-build.rs      @teratron
-/SECURITY.md  @teratron
-/LICENSE      @teratron
-/.env.example @teratron
-/CODEOWNERS   @teratron
+/.agents/     @lulusahululu
+/.claude/     @lulusahululu
+/.codex/      @lulusahululu
+/.cargo/      @lulusahululu
+build.rs      @lulusahululu
+/SECURITY.md  @lulusahululu
+/LICENSE      @lulusahululu
+/.env.example @lulusahululu
+/CODEOWNERS   @lulusahululu

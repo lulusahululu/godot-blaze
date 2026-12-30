@@ -410,8 +410,7 @@ pub(super) fn protected(res_path: &str) -> Option<String> {
     }
     if format!("{res_path}/") == BRIDGE_ADDON || res_path.starts_with(BRIDGE_ADDON) {
         return Some(
-            "belongs to the Godot MCP Bridge addon; disable the plugin and remove it by hand"
-                .into(),
+            "belongs to the Godot Blaze addon; disable the plugin and remove it by hand".into(),
         );
     }
     None

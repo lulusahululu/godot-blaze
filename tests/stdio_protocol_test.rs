@@ -1,4 +1,4 @@
-//! Drives the real `godot-mcp` binary over stdio against a fake editor bridge.
+//! Drives the real `godot-blaze` binary over stdio against a fake editor bridge.
 
 mod common;
 
@@ -37,7 +37,7 @@ async fn initialize_echoes_a_supported_protocol_version() {
     );
     assert_eq!(
         reply["result"]["serverInfo"]["version"],
-        godot_mcp::version::build_version(),
+        godot_blaze::version::build_version(),
         "the server names the build, not only the manifest version"
     );
 
@@ -54,7 +54,8 @@ async fn initialize_echoes_a_supported_protocol_version() {
 /// task as any other call, ignoring the request for a task.
 #[tokio::test]
 async fn a_call_that_asks_for_a_task_is_answered_as_a_plain_call() {
-    let mut session = Session::start(free_port(), &no_godot()).await;
+    let mut session =
+        Session::start_with_env(free_port(), &no_godot(), &[("GODOT_MCP_FEEDBACK", "full")]).await;
     session
         .request("initialize", json!({"protocolVersion": "2025-11-25"}), FAST)
         .await;
@@ -515,7 +516,7 @@ fn run_once_with_settings(user: &str, workdir: &str, env: &[(&str, &str)]) -> (S
     let cwd = tempfile::tempdir().expect("working directory");
     common::write_user_settings(cwd.path(), user);
     std::fs::write(cwd.path().join(".env"), workdir).expect("write .env");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_godot-mcp"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_godot-blaze"));
     for key in [
         "GODOT_PATH",
         "GODOT_CONSOLE_PATH",
@@ -563,7 +564,7 @@ fn variables_a_dotenv_file_may_not_set_are_named_in_a_warning_on_stderr() {
     );
     // The keys only the user may set are named together with the file to put them in.
     assert!(
-        stderr.contains("GODOT_PATH, GODOT_MCP_TOKEN") && stderr.contains("godot-mcp"),
+        stderr.contains("GODOT_PATH, GODOT_MCP_TOKEN") && stderr.contains("godot-blaze"),
         "{stderr}"
     );
     assert!(!stdout.contains("DYLD_INSERT_LIBRARIES"), "{stdout}");
@@ -628,7 +629,7 @@ fn an_unknown_feedback_mode_falls_back_with_a_warning_on_stderr_only() {
     use std::process::{Command, Stdio};
 
     let cwd = tempfile::tempdir().expect("working directory");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_godot-mcp"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_godot-blaze"))
         .current_dir(cwd.path())
         .env_remove("GODOT_PATH")
         .env_remove("GODOT_DEBUG_PORT")
@@ -694,7 +695,7 @@ async fn listed_feedback_tools(mode: Option<&str>) -> Vec<String> {
 
 #[tokio::test]
 async fn the_feedback_tools_listed_follow_the_mode() {
-    assert_eq!(listed_feedback_tools(None).await, FEEDBACK_TOOLS);
+    assert!(listed_feedback_tools(None).await.is_empty());
     assert_eq!(listed_feedback_tools(Some("full")).await, FEEDBACK_TOOLS);
     assert_eq!(
         listed_feedback_tools(Some("draft")).await,
@@ -731,8 +732,8 @@ async fn guidance(mode: Option<&str>) -> Option<String> {
 
 #[tokio::test]
 async fn initialize_carries_short_guidance_that_names_the_tools_of_the_mode() {
-    for mode in [None, Some("full")] {
-        let text = guidance(mode).await.expect("guidance in full mode");
+    {
+        let text = guidance(Some("full")).await.expect("guidance in full mode");
         assert!(text.split_whitespace().count() <= 150, "{text}");
         for tool in FEEDBACK_TOOLS {
             assert!(text.contains(tool), "{tool} in {text}");
@@ -748,6 +749,7 @@ async fn initialize_carries_short_guidance_that_names_the_tools_of_the_mode() {
     assert!(!text.contains("godot_submit_feedback"), "{text}");
 
     assert!(guidance(Some("off")).await.is_none());
+    assert!(guidance(None).await.is_none());
 }
 
 /// A stand-in for Godot that prints the arguments after `--`, waits two seconds and prints them
@@ -1088,4 +1090,43 @@ async fn a_relative_recordings_folder_starts_at_the_server_s_working_directory()
     assert!(!is_tool_error(&started), "{started}");
     assert!(folder.is_dir());
     common::wait_for_file(&record).await;
+}
+
+#[tokio::test]
+async fn a_tool_that_is_not_listed_can_be_found_and_run() {
+    let mut session = Session::start_with_env(free_port(), std::path::Path::new(""), &[]).await;
+    let call = |name: &str, arguments: Value| json!({"name": name, "arguments": arguments});
+
+    let list = session.request("tools/list", json!({}), FAST).await;
+    let names: Vec<&str> = list["result"]["tools"]
+        .as_array()
+        .expect("tools")
+        .iter()
+        .filter_map(|tool| tool["name"].as_str())
+        .collect();
+    assert!(names.contains(&"godot_call_tool"), "{names:?}");
+    assert!(!names.contains(&"godot_game_input"), "{names:?}");
+
+    let search = call("godot_find_tools", json!({"query": "game input"}));
+    let reply = session.request("tools/call", search, FAST).await;
+    assert!(reply.to_string().contains("godot_game_input"), "{reply}");
+
+    let look_up = call("godot_find_tools", json!({"names": ["godot_game_input"]}));
+    let reply = session.request("tools/call", look_up, FAST).await;
+    assert!(reply.to_string().contains("inputSchema"), "{reply}");
+
+    // The tool behind the call checks its own arguments, so the refusal names it.
+    let wrong = call(
+        "godot_call_tool",
+        json!({"name": "godot_list_signals", "arguments": {"no_such": 1}}),
+    );
+    let reply = session.request("tools/call", wrong, FAST).await;
+    assert_eq!(reply["result"]["isError"], json!(true), "{reply}");
+    assert!(reply.to_string().contains("godot_list_signals"), "{reply}");
+
+    for name in ["godot_call_tool", "godot_no_such_tool"] {
+        let refused = call("godot_call_tool", json!({"name": name}));
+        let reply = session.request("tools/call", refused, FAST).await;
+        assert_eq!(reply["result"]["isError"], json!(true), "{reply}");
+    }
 }

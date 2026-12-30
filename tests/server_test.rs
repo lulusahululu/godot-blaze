@@ -1,6 +1,7 @@
-use godot_mcp::protocol::{JsonRpcResponse, ToolResult};
-use godot_mcp::tools::ToolManager;
-use godot_mcp::validation::{validate_arguments, whole_floats_to_integers};
+use godot_blaze::config::ToolSet;
+use godot_blaze::protocol::{JsonRpcResponse, ToolResult};
+use godot_blaze::tools::ToolManager;
+use godot_blaze::validation::{validate_arguments, whole_floats_to_integers};
 use serde_json::{Value, json};
 
 #[test]
@@ -382,7 +383,7 @@ const TOOL_LIST_BUDGET_BYTES: usize = 99_000;
 
 #[test]
 fn the_tool_list_stays_within_its_size_budget() {
-    let tools = ToolManager::list_tools();
+    let tools = ToolManager::tools_in(ToolSet::Full);
     let bytes = serde_json::to_string(&json!({ "tools": tools }))
         .expect("tool list serializes")
         .len();
@@ -413,4 +414,43 @@ fn every_parameter_says_what_it_takes() {
         }
     }
     assert!(silent.is_empty(), "{silent:#?}");
+}
+
+/// What a client reads at the start of a session with the default settings.
+const CORE_LIST_BUDGET_BYTES: usize = 25_000;
+
+#[test]
+fn the_default_tool_list_is_small_and_names_every_other_tool() {
+    // The feedback tools are off by default; tests build the catalog with them.
+    let listed: Vec<_> = ToolManager::tools_in(ToolSet::Core)
+        .into_iter()
+        .filter(|tool| !tool.name.ends_with("_feedback"))
+        .collect();
+    let bytes = serde_json::to_string(&json!({ "tools": listed }))
+        .expect("tool list serializes")
+        .len();
+    assert!(bytes <= CORE_LIST_BUDGET_BYTES, "{bytes} bytes");
+
+    let find = listed
+        .iter()
+        .find(|tool| tool.name == "godot_find_tools")
+        .expect("godot_find_tools is listed");
+    for tool in ToolManager::tools_in(ToolSet::Full) {
+        if tool.name.ends_with("_feedback") {
+            continue;
+        }
+        let short = tool.name.trim_start_matches("godot_");
+        assert!(
+            listed.iter().any(|shown| shown.name == tool.name) || find.description.contains(short),
+            "{} is neither listed nor named",
+            tool.name
+        );
+    }
+}
+
+#[test]
+fn the_full_tool_list_holds_every_tool_and_no_opener() {
+    let full = ToolManager::tools_in(ToolSet::Full);
+    assert_eq!(full.len(), ToolManager::list_tools().len() - 2);
+    assert!(full.iter().all(|tool| tool.name != "godot_call_tool"));
 }

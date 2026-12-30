@@ -336,7 +336,7 @@ func _protected(path: String) -> String:
     if res_path == "res://.godot" or res_path.begins_with("res://.godot/"):
         return "is in the editor's .godot cache, which Godot manages itself"
     if res_path + "/" == BRIDGE_ADDON or res_path.begins_with(BRIDGE_ADDON):
-        return "belongs to the Godot MCP Bridge addon this call runs through; disable the plugin and remove it by hand"
+        return "belongs to the Godot Blaze addon this call runs through; disable the plugin and remove it by hand"
     return ""
 
 ## True when a segment of the path is one some file systems read as another file: a trailing dot

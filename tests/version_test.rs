@@ -2,7 +2,7 @@
 //! added as build metadata, so builds between two releases can be told apart without a version
 //! change in every pull request.
 
-use godot_mcp::version::{build_version, with_build};
+use godot_blaze::version::{build_version, with_build};
 
 #[test]
 fn a_build_commit_becomes_semver_build_metadata() {
